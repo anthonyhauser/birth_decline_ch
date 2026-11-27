@@ -5,9 +5,9 @@
 #   1. load data
 #   1b. correlation matrix (heatmap) between all the variables
 #   2.-3. scatterplots (unadjusted, linear fit): all municipalities, without the 10% smallest,
-#         and without the 10% biggest, in one plot
-#   4. partial correlation, CONTINUOUS adjustment (pop. size | pop. density) x (all | trimmed)
-#   5. partial correlation, adjustment by DECILE group (pop. size | pop. density) x (all | trimmed)
+#         and without the 10 biggest municipalities, in one plot
+#   4. partial correlation, CONTINUOUS adjustment (pop. size | pop. density) x (all | without 10% smallest | without 10 biggest)
+#   5. partial correlation, adjustment by DECILE group (pop. size | pop. density) x (all | without 10% smallest | without 10 biggest)
 #   6. same as 5, but the variable of interest is ALSO taken in deciles
 #      (birth excess always stays continuous)
 #
@@ -77,6 +77,7 @@ d <- df_var0 %>% left_join(mun_rel, by = "mun_id")
 dens_var       <- "pop_dens_building"   # density indicator used for the adjustment (the one of main Figure 4)
 size_var       <- "n_pop"      # population size = women 15-50 (also the weight)
 low_pop_share  <- 0.10         # "trimmed" analyses drop this share of the smallest municipalities
+n_biggest      <- 10           # "no_biggest" analyses drop the n_biggest BIGGEST municipalities (a number, not a %)
 n_groups       <- 10           # deciles
 decile_weighted <- FALSE       # FALSE: ~10% of municipalities per decile; TRUE: ~10% of the population
 log_adjust     <- FALSE        # TRUE: continuous adjustment on log10 of size/density (skewed variables)
@@ -132,8 +133,11 @@ decile <- function(x, w = NULL, n = n_groups, weighted = decile_weighted){
 d_all  <- d %>% filter(is.finite(n_pop), is.finite(rel_exc))
 cut_pop <- quantile(d_all$n_pop, low_pop_share, names = FALSE)
 d_trim <- d_all %>% filter(n_pop > cut_pop)
-datasets <- list(all = d_all, trimmed = d_trim)
-cat("\nMunicipalities: all =", nrow(d_all), "| trimmed (n_pop >", round(cut_pop), "women 15-50) =", nrow(d_trim), "\n")
+big_ids <- (d_all %>% arrange(desc(n_pop)) %>% slice_head(n = n_biggest))$mun_id
+d_nobig <- d_all %>% filter(!(mun_id %in% big_ids))
+datasets <- list(all = d_all, trimmed = d_trim, no_biggest = d_nobig)
+cat("\nMunicipalities: all =", nrow(d_all), "| without 10% smallest (n_pop >", round(cut_pop), "women 15-50) =", nrow(d_trim),
+    "| without the", n_biggest, "biggest =", nrow(d_nobig), "\n")
 
 
 ################################################################################
@@ -177,15 +181,14 @@ print(p_heat)
 ## 2.-3. SCATTERPLOTS: unadjusted, linear fit (population weighted), 3 scenarios in ONE plot
 ##   - all municipalities (black line)
 ##   - without the 10% smallest municipalities (blue line)
-##   - without the 10% biggest municipalities (green line)
-##   points are coloured by size group: 10% smallest / middle 80% / 10% biggest
+##   - without the 10 biggest municipalities (green line)
+##   points are coloured by size group: 10% smallest / middle / the 10 biggest municipalities
 ################################################################################
-cut_big <- quantile(d_all$n_pop, 1 - low_pop_share, names = FALSE)
 scatter_scenarios <- function(dat, file){
   dat <- dat %>% dplyr::mutate(
     size_group = factor(ifelse(n_pop <= cut_pop, "10% smallest",
-                        ifelse(n_pop >= cut_big, "10% biggest", "middle 80%")),
-                        levels = c("10% smallest", "middle 80%", "10% biggest")))
+                        ifelse(mun_id %in% big_ids, "10 biggest", "middle")),
+                        levels = c("10% smallest", "middle", "10 biggest")))
   long <- dat %>%
     dplyr::mutate(w = n_pop) %>%                       # w = weight (n_pop is also a variable)
     dplyr::select(mun_id, w, size_group, rel_exc, all_of(vars)) %>%
@@ -196,36 +199,36 @@ scatter_scenarios <- function(dat, file){
       r_all   = wcor(value, rel_exc, w),
       r_nosm  = wcor(value[size_group != "10% smallest"], rel_exc[size_group != "10% smallest"],
                      w[size_group != "10% smallest"]),
-      r_nobig = wcor(value[size_group != "10% biggest"], rel_exc[size_group != "10% biggest"],
-                     w[size_group != "10% biggest"]), .groups = "drop") %>%
+      r_nobig = wcor(value[size_group != "10 biggest"], rel_exc[size_group != "10 biggest"],
+                     w[size_group != "10 biggest"]), .groups = "drop") %>%
     dplyr::mutate(lab = variable)
   r_long <- r_tab %>%
     dplyr::transmute(lab, `All municipalities` = r_all,
                      `Without the 10% smallest` = r_nosm,
-                     `Without the 10% biggest`  = r_nobig) %>%
+                     `Without the 10 biggest`  = r_nobig) %>%
     pivot_longer(-lab, names_to = "scenario", values_to = "r") %>%
     dplyr::mutate(vj  = c("All municipalities" = 1.3, "Without the 10% smallest" = 2.7,
-                          "Without the 10% biggest" = 4.1)[scenario],   # each scenario on its own line
+                          "Without the 10 biggest" = 4.1)[scenario],   # each scenario on its own line
                   txt = paste0("r = ", sprintf("%.2f", r)))
   long <- long %>% left_join(r_tab %>% dplyr::select(variable, lab), by = "variable")
   line_cols <- c("All municipalities" = "black",
                  "Without the 10% smallest" = "#0072B2",
-                 "Without the 10% biggest" = "#009E73")
+                 "Without the 10 biggest" = "#009E73")
   p <- ggplot(long, aes(value, rel_exc)) +
-    geom_point(data = long %>% arrange(size_group == "middle 80%"  ) %>% arrange(desc(size_group == "middle 80%")),   # middle first, small/big groups drawn on top
+    geom_point(data = long %>% arrange(size_group == "middle"  ) %>% arrange(desc(size_group == "middle")),   # middle first, small/big groups drawn on top
                aes(size = w, fill = size_group), shape = 21, colour = "white", stroke = 0.15, alpha = 0.7) +
     geom_smooth(data = long, aes(weight = w, colour = "All municipalities"),
                 method = "lm", se = FALSE, linewidth = 0.8) +
     geom_smooth(data = filter(long, size_group != "10% smallest"),
                 aes(weight = w, colour = "Without the 10% smallest"),
                 method = "lm", se = FALSE, linewidth = 0.8) +
-    geom_smooth(data = filter(long, size_group != "10% biggest"),
-                aes(weight = w, colour = "Without the 10% biggest"),
+    geom_smooth(data = filter(long, size_group != "10 biggest"),
+                aes(weight = w, colour = "Without the 10 biggest"),
                 method = "lm", se = FALSE, linewidth = 0.8) +
     geom_text(data = r_long, aes(x = -Inf, y = Inf, label = txt, colour = scenario, vjust = vj),
               hjust = -0.08, size = 3, fontface = "bold", inherit.aes = FALSE, show.legend = FALSE) +
-    scale_fill_manual(values = c("10% smallest" = "#E69F00", "middle 80%" = "grey70",
-                                 "10% biggest" = "#7B3294"), name = "Municipality size") +
+    scale_fill_manual(values = c("10% smallest" = "#E69F00", "middle" = "grey70",
+                                 "10 biggest" = "#7B3294"), name = "Municipality size") +
     scale_colour_manual(values = line_cols, name = "Linear fit (weighted)") +
     scale_size(range = c(1.1, 5), trans = "sqrt", guide = "none") +   # even the tiny municipalities stay visible
     guides(fill = guide_legend(override.aes = list(size = 3.5, alpha = 1))) +
@@ -285,7 +288,10 @@ wide_table <- function(res){
                   after_all_dens = r_after_all_pop_density,
                   before_trim    = r_before_trimmed_pop_size,
                   after_trim_size = r_after_trimmed_pop_size,
-                  after_trim_dens = r_after_trimmed_pop_density) %>%
+                  after_trim_dens = r_after_trimmed_pop_density,
+                  before_nobig    = r_before_no_biggest_pop_size,
+                  after_nobig_size = r_after_no_biggest_pop_size,
+                  after_nobig_dens = r_after_no_biggest_pop_density) %>%
     arrange(desc(abs(before_all)))
 }
 
@@ -301,7 +307,8 @@ titles <- c(continuous  = "4. Partial correlation - continuous adjustment",
 for (b in names(blocks)){
   cat("\n\n==", titles[[b]], "==\n",
       "(before_* = unadjusted r; after_*_size / _dens = partial r adjusting for population size / density;",
-      " all = all municipalities, trim = without the ", 100 * low_pop_share, "% smallest)\n", sep = "")
+      " all = all municipalities, trim = without the ", 100 * low_pop_share, "% smallest,",
+      " nobig = without the ", n_biggest, " biggest)\n", sep = "")
   tab <- wide_table(blocks[[b]])
   print(as.data.frame(tab), row.names = FALSE)
   write.csv(tab, paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
@@ -326,19 +333,20 @@ block_labels <- c(continuous  = "4. Continuous adjustment",
                   decile_adj  = "5. Adjusted by decile group",
                   decile_both = "6. Decile adjustment + variable in deciles")
 est_levels <- c("Unadjusted", "Adjusted for population size", "Adjusted for population density")
-plot_all_blocks <- function(blocks, shift = 0.17){
+plot_all_blocks <- function(blocks, shift = 0.22){
   long <- bind_rows(lapply(names(blocks), function(b) blocks[[b]] %>% dplyr::mutate(block = b))) %>%
     dplyr::mutate(
       block      = factor(block, levels = names(block_labels), labels = block_labels),
-      sample_lab = factor(sample, levels = c("all", "trimmed"),
+      sample_lab = factor(sample, levels = c("all", "trimmed", "no_biggest"),
                           labels = c("All municipalities",
-                                     paste0("Without the ", 100 * low_pop_share, "% smallest"))))
+                                     paste0("Without the ", 100 * low_pop_share, "% smallest"),
+                                     paste0("Without the ", n_biggest, " biggest"))))
   # variables ordered by their unadjusted correlation (continuous block, full sample)
   ord <- blocks[["continuous"]] %>% filter(sample == "all", adjusted_for == "pop_size") %>%
     arrange(abs(r_before)) %>% pull(variable)
   long <- long %>%
     dplyr::mutate(y = as.numeric(factor(variable, levels = ord)) +
-                      ifelse(sample == "all", shift, -shift))        # vertical shift per colour
+                      c(all = shift, trimmed = 0, no_biggest = -shift)[sample])   # vertical shift per colour
   # the three estimates per variable / sample / block
   unadj <- long %>% filter(adjusted_for == "pop_size") %>%
     dplyr::transmute(block, sample_lab, y, variable, r = r_before, estimate = est_levels[1])
@@ -350,7 +358,7 @@ plot_all_blocks <- function(blocks, shift = 0.17){
   seg <- adj %>% filter(is.finite(r)) %>%
     left_join(unadj %>% dplyr::select(block, sample_lab, variable, r0 = r),
               by = c("block", "sample_lab", "variable"))
-  cols <- c("#0072B2", "#D55E00"); names(cols) <- levels(long$sample_lab)
+  cols <- c("#0072B2", "#D55E00", "#009E73"); names(cols) <- levels(long$sample_lab)
   ggplot() +
     geom_vline(xintercept = 0, colour = "grey50", linewidth = 0.4) +
     geom_segment(data = seg, aes(x = r0, xend = r, y = y, yend = y, colour = sample_lab),
@@ -360,7 +368,7 @@ plot_all_blocks <- function(blocks, shift = 0.17){
     scale_shape_manual(values = c(16, 17, 15), name = NULL, breaks = est_levels,
                        labels = est_levels) +
     scale_y_continuous(breaks = seq_along(ord), labels = ord, name = NULL) +
-    facet_wrap(~ block, ncol = 1) +                      # one panel per block, same x scale in every panel
+    facet_wrap(~ block, ncol = 2) +                      # two columns, same x scale in every panel
     labs(x = "Weighted correlation with the relative excess of births (2017-2025)") +
     theme_bw() +                                         # default theme
     theme(legend.position = "bottom", legend.box = "vertical")
@@ -368,5 +376,5 @@ plot_all_blocks <- function(blocks, shift = 0.17){
 
 p_summary <- plot_all_blocks(blocks)
 ggsave(paste0(fig_path, "mun_corr_partial_summary.png"), p_summary,
-       width = 9, height = 3 * (0.4 * length(vars) + 0.8) + 1.5, dpi = 200, bg = "white")
+       width = 14, height = 2 * (0.5 * length(vars) + 0.8) + 1.5, dpi = 200, bg = "white")
 print(p_summary)
