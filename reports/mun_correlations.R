@@ -1,63 +1,57 @@
 ################################################################################
-# Municipality-level correlations between relative excess/deficit of births and
-# municipality characteristics, population-weighted (female 15-50).
+# Municipality-level correlations between the relative excess/deficit of births
+# (2017-2025) and municipality characteristics. Population-weighted (women 15-50).
 #
-# - relative excess per municipality = median over posterior draws of
-#   sum(n_exc)/sum(n_pred) over the period 2017-2025 (unsmoothed draws,
-#   same source as the decile analysis).
-# - weighted Pearson correlation (unadjusted) and weighted PARTIAL correlation
-#   adjusting for the population-density DECILE GROUP (pop_dens split into ten
-#   groups), rather than the continuous pop_dens value.
+#   1. load data
+#   2. scatterplots (unadjusted, linear fit), all municipalities
+#   3. same, without the 10% smallest municipalities
+#   4. partial correlation, CONTINUOUS adjustment (pop. size | pop. density) x (all | trimmed)
+#   5. partial correlation, adjustment by DECILE group (pop. size | pop. density) x (all | trimmed)
+#   6. same as 5, but the variable of interest is ALSO taken in deciles
+#      (birth excess always stays continuous)
 #
-# Run alone from the project root:  source("reports/mun_correlations.R")
+# Run from the project root:  source("reports/mun_correlations.R")
 ################################################################################
 
 library(dplyr)
 library(tidyr)
+library(ggplot2)
 
-## ---- paths & config ---------------------------------------------------------
-# project root (edit if you run from elsewhere)
-if (!exists("code_root_path")) code_root_path <- ""   # "" = current working dir is project root
+################################################################################
+## 1. LOAD DATA
+################################################################################
+if (!exists("code_root_path")) code_root_path <- ""   # "" = working dir is the project root
 
 last_year  <- 2025
-year_range <- 2017:last_year
+year_range <- 2017:last_year                      # period over which the excess is summed
 save.date  <- "20260625"
-mod_name   <- "mod8_2025"          # main model (all citizenships, all parities)
+mod_name   <- "mod8_2025"                         # main model (all citizenships, all parities)
 seed_id    <- 1
 res_path   <- paste0(code_root_path, "results/", ifelse(last_year == 2025, "2025/", ""))
-dens       <- "pop_dens"           # first density indicator used in the main analysis
+fig_path   <- paste0(code_root_path, "figure/")
 
-## ---- load covariates (savepoint) --------------------------------------------
 # provides: new_pop_mun_df, rural_urban_df, pop_dens_df, sep_df3,
 #           childcare_institutions_df, vote_mun_df
 load(paste0(code_root_path,
             ifelse(last_year == 2024, "savepoint/cleaned_df.RData",
                                       "savepoint/cleaned2025_df.RData")))
-pop_mun_df <- new_pop_mun_df        # weight source (female 15-50), 2025 municipal boundaries
 
-## ---- load municipality excess draws -----------------------------------------
-# all-parity main model -> no "_childless" suffix
 excess_birth_year_mun_draw_df <- readRDS(paste0(
-  res_path, save.date, "_", mod_name, "_", "seedid", seed_id, "_",
-  "excess_birth_year_mun_draw_df", ".RDS"))
+  res_path, save.date, "_", mod_name, "_seedid", seed_id, "_",
+  "excess_birth_year_mun_draw_df.RDS"))
 
-## ---- municipality covariates (identical to df_var0 in R/230) -----------------
+# municipality characteristics (identical to df_var0 in R/230)
 df_var0 <- excess_birth_year_mun_draw_df %>%
   dplyr::select(mun_id, mun_name) %>% distinct() %>%
-  # population of the latest analysis year (female 15-50, month 1) -> weight
-  left_join(pop_mun_df %>% filter(year == max(year_range), month == 1) %>%
+  # population of the latest analysis year (women 15-50, month 1) = weight and "population size"
+  left_join(new_pop_mun_df %>% filter(year == max(year_range), month == 1) %>%
               group_by(mun_id) %>% dplyr::summarise(n_pop = sum(n), .groups = "drop"),
             by = "mun_id") %>%
-  # rural / urban (9 categories, categorical -> excluded below)
   left_join(rural_urban_df %>% dplyr::select(mun_id, urban_rural_type2), by = "mun_id") %>%
-  # population density indicators
   left_join(pop_dens_df %>% pivot_wider(id_cols = mun_id, names_from = "variable",
                                         values_from = "value"), by = "mun_id") %>%
-  # socio-economic position
   left_join(sep_df3 %>% dplyr::select(mun_id, sep = ssep3_d_mean), by = "mun_id") %>%
-  # childcare
   left_join(childcare_institutions_df %>% dplyr::select(mun_id, rel_empl_mean), by = "mun_id") %>%
-  # votation (population-weighted yes proportion per object)
   left_join(vote_mun_df %>%
               dplyr::mutate(vote_object = paste0("votation_", vote_object)) %>%
               group_by(mun_id, vote_object) %>%
@@ -65,38 +59,30 @@ df_var0 <- excess_birth_year_mun_draw_df %>%
               pivot_wider(id_cols = mun_id, names_from = vote_object, values_from = yes_prop),
             by = "mun_id")
 
-## ---- relative excess per municipality: median over draws, 2017-2025 ----------
+# relative excess per municipality: median over posterior draws of sum(n_exc)/sum(n_pred), 2017-2025
 mun_rel <- excess_birth_year_mun_draw_df %>%
   filter(year %in% year_range) %>%
   group_by(mun_id, draw) %>%
-  dplyr::summarise(rel_exc = sum(n_exc) / sum(n_pred), .groups = "drop") %>%  # per draw
+  dplyr::summarise(rel_exc = sum(n_exc) / sum(n_pred), .groups = "drop") %>%
   group_by(mun_id) %>%
-  dplyr::summarise(rel_exc = median(rel_exc), .groups = "drop")               # median over draws
+  dplyr::summarise(rel_exc = median(rel_exc), .groups = "drop")
 
 d <- df_var0 %>% left_join(mun_rel, by = "mun_id")
 
-## ---- population-density decile group (10 groups) -----------------------------
-# Split pop_dens into ten groups and adjust the partial correlation for this
-# categorical group instead of the continuous value. Deciles are POPULATION-
-# WEIGHTED (each group holds ~10% of the female 15-50 population), consistent
-# with the rest of the weighted analysis. For plain unweighted deciles (~10% of
-# municipalities per group) replace the two lines below with:
-#   d$pop_dens_dec <- factor(dplyr::ntile(d[[dens]], 10))
-n_dec <- 10
-wtd_quantile <- function(x, w, probs){
-  ok <- is.finite(x) & is.finite(w)
-  x <- x[ok]; w <- w[ok]
-  o <- order(x); x <- x[o]; w <- w[o]
-  cw <- (cumsum(w) - 0.5 * w) / sum(w)          # Hazen-type weighted cumulative prob
-  approx(cw, x, xout = probs, rule = 2, ties = "ordered")$y
-}
-dens_breaks     <- unique(c(-Inf,
-                            wtd_quantile(d[[dens]], d$n_pop,
-                                         probs = seq(1, n_dec - 1) / n_dec),
-                            Inf))
-d$pop_dens_dec  <- cut(d[[dens]], breaks = dens_breaks, include.lowest = TRUE)
 
-## ---- weighted correlation helpers -------------------------------------------
+################################################################################
+## SETTINGS AND HELPERS (everything below only needs the data frame `d`)
+################################################################################
+dens_var       <- "pop_dens"   # population density indicator used for the adjustment
+size_var       <- "n_pop"      # population size = women 15-50 (also the weight)
+low_pop_share  <- 0.10         # "trimmed" analyses drop this share of the smallest municipalities
+n_groups       <- 10           # deciles
+decile_weighted <- FALSE       # FALSE: ~10% of municipalities per decile; TRUE: ~10% of the population
+log_adjust     <- FALSE        # TRUE: continuous adjustment on log10 of size/density (skewed variables)
+
+# variables whose correlation with the excess is examined (everything except ids / categorical / outcome)
+vars <- setdiff(names(d), c("mun_id", "mun_name", "urban_rural_type2", "rel_exc"))
+
 # weighted Pearson correlation
 wcor <- function(x, y, w){
   ok <- is.finite(x) & is.finite(y) & is.finite(w)
@@ -104,87 +90,141 @@ wcor <- function(x, y, w){
   mx <- weighted.mean(x, w); my <- weighted.mean(y, w)
   sum(w * (x - mx) * (y - my)) / sqrt(sum(w * (x - mx)^2) * sum(w * (y - my)^2))
 }
-# weighted partial correlation of x and y given a CATEGORICAL adjuster g
-# (residualize both on the factor g, weighted) -- here g = population-density decile
-wpcor_cat <- function(x, y, g, w){
-  ok <- is.finite(x) & is.finite(y) & !is.na(g) & is.finite(w)
-  x <- x[ok]; y <- y[ok]; g <- droplevels(factor(g[ok])); w <- w[ok]
-  rx <- residuals(lm(x ~ g, weights = w))
-  ry <- residuals(lm(y ~ g, weights = w))
-  wcor(rx, ry, w)
-}
-# number of municipalities with complete data for a pair (for reference)
-n_ok <- function(x, y, w) sum(is.finite(x) & is.finite(y) & is.finite(w))
 
-## ---- variables to correlate -------------------------------------------------
-vars <- setdiff(names(df_var0), c("mun_id", "mun_name", "urban_rural_type2", "n_pop"))
-
-## ---- correlation table (with optional minimum-population filter) -------------
-# min_pop: drop municipalities with fewer than `min_pop` women aged 15-50 before
-# computing correlations. Small municipalities often have variable values of 0
-# simply because they are too small to host e.g. a childcare institution, not
-# because provision is genuinely low; filtering avoids that artefact.
-compute_correlations <- function(data = d, min_pop = 0){
-  dd <- data %>% filter(is.finite(n_pop), n_pop >= min_pop)
-  bind_rows(lapply(vars, function(v){
-    x <- dd[[v]]; y <- dd$rel_exc; w <- dd$n_pop
-    data.frame(
-      variable                 = v,
-      n_mun                    = n_ok(x, y, w),
-      r_unadjusted             = wcor(x, y, w),
-      r_partial_adj_densdecile = wpcor_cat(x, y, dd$pop_dens_dec, w)
-    )
-  })) %>%
-    dplyr::mutate(min_pop = min_pop,
-                  across(c(r_unadjusted, r_partial_adj_densdecile), ~ round(.x, 3))) %>%
-    arrange(desc(abs(r_unadjusted)))
+# weighted PARTIAL correlation of x and y given z: residualise both on z (weighted), correlate the
+# residuals. z can be numeric (continuous adjustment) or a factor (adjustment by group).
+wpcor <- function(x, y, z, w){
+  ok <- is.finite(x) & is.finite(y) & is.finite(w) & !is.na(z)
+  x <- x[ok]; y <- y[ok]; z <- z[ok]; w <- w[ok]
+  if (is.factor(z)) z <- droplevels(z)
+  if (length(unique(z)) < 2) return(NA_real_)
+  wcor(residuals(lm(x ~ z, weights = w)), residuals(lm(y ~ z, weights = w)), w)
 }
 
-## threshold(s) to use (edit as you like); set to 0 to keep all municipalities
-min_pop <- 1000
-
-res <- compute_correlations(d, min_pop = min_pop)
-cat("\n== Correlations (min_pop = ", min_pop, ", municipalities kept = ",
-    sum(is.finite(d$n_pop) & d$n_pop >= min_pop), " of ", nrow(d), ") ==\n", sep = "")
-print(res, row.names = FALSE)
-
-## compare several thresholds in one table (optional)
-if (FALSE) {
-  do.call(rbind, lapply(c(0, 100, 200, 500, 1000), function(m)
-    compute_correlations(d, min_pop = m))) %>%
-    tidyr::pivot_wider(id_cols = variable, names_from = min_pop,
-                       names_prefix = "r_minpop_", values_from = r_unadjusted) %>%
-    print(n = 100)
+# decile group (1..n) of x; ties stay together (so fewer than n groups if many identical values)
+wtd_quantile <- function(x, w, probs){
+  o <- order(x); x <- x[o]; w <- w[o]
+  cw <- (cumsum(w) - 0.5 * w) / sum(w)
+  approx(cw, x, xout = probs, rule = 2, ties = "ordered")$y
+}
+decile <- function(x, w = NULL, n = n_groups, weighted = decile_weighted){
+  ok <- is.finite(x)
+  br <- if (weighted && !is.null(w)) wtd_quantile(x[ok], w[ok], seq(0, 1, length.out = n + 1))
+        else quantile(x[ok], probs = seq(0, 1, length.out = n + 1), names = FALSE)
+  br <- unique(br)
+  if (length(br) < 3) return(rep(NA_integer_, length(x)))
+  out <- rep(NA_integer_, length(x))
+  out[ok] <- cut(x[ok], breaks = br, include.lowest = TRUE, labels = FALSE)
+  out
 }
 
-## ---- save -------------------------------------------------------------------
-out_file <- paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
-                   "_mun_correlations_densdecile_", min(year_range), "_", max(year_range),
-                   "_minpop", min_pop, ".csv")
-write.csv(res, out_file, row.names = FALSE)
-cat("\nSaved:", out_file, "\n")
+# the two datasets: all municipalities / without the smallest `low_pop_share` (by n_pop)
+d_all  <- d %>% filter(is.finite(n_pop), is.finite(rel_exc))
+cut_pop <- quantile(d_all$n_pop, low_pop_share, names = FALSE)
+d_trim <- d_all %>% filter(n_pop > cut_pop)
+datasets <- list(all = d_all, trimmed = d_trim)
+cat("\nMunicipalities: all =", nrow(d_all), "| trimmed (n_pop >", round(cut_pop), "women 15-50) =", nrow(d_trim), "\n")
 
 
+################################################################################
+## 2.-3. SCATTERPLOTS: unadjusted, linear fit (population weighted)
+################################################################################
+scatter_all <- function(dat, title, file){
+  long <- dat %>%
+    dplyr::mutate(w = n_pop) %>%                                   # w = weight (n_pop is also a variable)
+    dplyr::select(mun_id, w, rel_exc, all_of(vars)) %>%
+    pivot_longer(all_of(vars), names_to = "variable", values_to = "value") %>%
+    filter(is.finite(value))
+  r_tab <- long %>% group_by(variable) %>%
+    dplyr::summarise(r = wcor(value, rel_exc, w), n = dplyr::n(), .groups = "drop") %>%
+    dplyr::mutate(lab = paste0(variable, "\nr = ", sprintf("%.2f", r), " (n = ", n, ")"))
+  long <- long %>% left_join(r_tab %>% dplyr::select(variable, lab), by = "variable")
+  p <- ggplot(long, aes(value, rel_exc)) +
+    geom_point(aes(size = w), alpha = 0.25, colour = "steelblue") +
+    geom_smooth(aes(weight = w), method = "lm", se = TRUE, colour = "darkred", linewidth = 0.7) +
+    scale_size_area(max_size = 5, guide = "none") +
+    facet_wrap(~ lab, scales = "free_x", ncol = 4) +
+    labs(x = NULL, y = "Relative excess births (2017-2025)", title = title) +
+    theme_minimal(base_size = 9)
+  ggsave(file, p, width = 13, height = 2.4 * ceiling(length(vars) / 4) + 1, dpi = 200)
+  invisible(p)
+}
+p_all  <- scatter_all(d_all,  paste0("Unadjusted, all municipalities (n = ", nrow(d_all), ")"),
+                      paste0(fig_path, "mun_corr_scatter_all.png"))
+p_trim <- scatter_all(d_trim, paste0("Unadjusted, without the ", 100 * low_pop_share,
+                                     "% smallest municipalities (n = ", nrow(d_trim), ")"),
+                      paste0(fig_path, "mun_corr_scatter_trimmed.png"))
+print(p_all); print(p_trim)
 
-library(ggplot2)
 
-plot_vars <- function(xvar, yvar = "rel_exc", data = d){
-  dd <- data[is.finite(data[[xvar]]) & is.finite(data[[yvar]]) & is.finite(data$n_pop), ]
-  r  <- wcor(dd[[xvar]], dd[[yvar]], dd$n_pop)          # weighted Pearson (from the script)
-  ggplot(dd, aes(.data[[xvar]], .data[[yvar]])) +
-    geom_point(aes(size = n_pop), alpha = 0.35, colour = "steelblue") +
-    geom_smooth(aes(weight = n_pop), method = "lm", se = TRUE,
-                colour = "darkred", linewidth = 0.8) +          # pop-weighted fit
-    scale_size_area(max_size = 10, name = "Population\n(female 15-50)",
-                    labels = scales::comma) +
-    labs(x = xvar, y = yvar,
-         title = paste0(yvar, " vs ", xvar),
-         subtitle = paste0("Weighted Pearson r = ", round(r, 3),
-                           " (n = ", nrow(dd), " municipalities)")) +
-    theme_minimal()
+################################################################################
+## 4.-6. PARTIAL CORRELATIONS: before / after adjustment
+##   mode "continuous" : adjust for continuous size / density
+##   mode "decile_adj" : adjust for the DECILE GROUP of size / density
+##   mode "decile_both": same, and the variable of interest is also replaced by its decile
+################################################################################
+adjusters <- c(pop_size = size_var, pop_density = dens_var)
+
+run_block <- function(mode){
+  bind_rows(lapply(names(datasets), function(trim){
+    dd <- datasets[[trim]]
+    y  <- dd$rel_exc; w <- dd$n_pop
+    bind_rows(lapply(names(adjusters), function(adj){
+      zv <- adjusters[[adj]]
+      z  <- dd[[zv]]
+      z  <- if (mode == "continuous") { if (log_adjust) log10(z) else z }
+            else factor(decile(z, w))                         # decile group of the adjuster
+      bind_rows(lapply(vars, function(v){
+        x <- dd[[v]]
+        if (mode == "decile_both") x <- decile(x, w)           # variable of interest in deciles
+        data.frame(mode = mode, sample = trim, adjusted_for = adj, variable = v,
+                   n_mun    = sum(is.finite(x) & is.finite(y) & is.finite(w)),
+                   r_before = wcor(x, y, w),
+                   r_after  = if (v == zv) NA_real_ else wpcor(x, y, z, w))
+      }))
+    }))
+  }))
 }
 
-# examples:
-plot_vars("pop_dens")            + scale_x_continuous(limits = c(0,5400))           # relative excess vs population density
-plot_vars("rel_empl_mean") + scale_x_continuous(limits = c(0,0.1))             # vs childcare provision
-plot_vars("votation_paternity_leave")       # vs paternity-leave vote
+# wide table: one row per variable; for each sample (all / trimmed): r before, and r after
+# adjusting for size and for density
+wide_table <- function(res){
+  res %>%
+    dplyr::mutate(r_before = round(r_before, 3), r_after = round(r_after, 3)) %>%
+    pivot_wider(id_cols = variable,
+                names_from = c(sample, adjusted_for),
+                values_from = c(r_before, r_after),
+                names_glue = "{.value}_{sample}_{adjusted_for}") %>%
+    # r_before is identical for both adjusters within a sample: keep one column per sample
+    dplyr::select(variable,
+                  before_all     = r_before_all_pop_size,
+                  after_all_size = r_after_all_pop_size,
+                  after_all_dens = r_after_all_pop_density,
+                  before_trim    = r_before_trimmed_pop_size,
+                  after_trim_size = r_after_trimmed_pop_size,
+                  after_trim_dens = r_after_trimmed_pop_density) %>%
+    arrange(desc(abs(before_all)))
+}
+
+blocks <- list(
+  continuous  = run_block("continuous"),     # 4. adjust for continuous size / density
+  decile_adj  = run_block("decile_adj"),     # 5. adjust for decile group of size / density
+  decile_both = run_block("decile_both")     # 6. + variable of interest in deciles
+)
+titles <- c(continuous  = "4. Partial correlation - continuous adjustment",
+            decile_adj  = "5. Partial correlation - adjustment by decile group (size / density)",
+            decile_both = "6. Partial correlation - decile adjustment AND variable of interest in deciles")
+
+for (b in names(blocks)){
+  cat("\n\n==", titles[[b]], "==\n",
+      "(before_* = unadjusted r; after_*_size / _dens = partial r adjusting for population size / density;",
+      " all = all municipalities, trim = without the ", 100 * low_pop_share, "% smallest)\n", sep = "")
+  tab <- wide_table(blocks[[b]])
+  print(as.data.frame(tab), row.names = FALSE)
+  write.csv(tab, paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
+                        "_mun_correlations_", b, "_", min(year_range), "_", max(year_range), ".csv"),
+            row.names = FALSE)
+}
+write.csv(bind_rows(blocks),
+          paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
+                 "_mun_correlations_all_blocks_long.csv"), row.names = FALSE)
