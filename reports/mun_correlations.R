@@ -316,49 +316,52 @@ write.csv(bind_rows(blocks),
 ################################################################################
 ## 7. VISUAL SUMMARY OF THE TABLES (dot plots: before vs after adjustment)
 ################################################################################
-plot_block <- function(res, title){
-  long <- bind_rows(
-    # unadjusted r (identical for both adjusters within a sample: take one)
-    res %>% filter(adjusted_for == "pop_size") %>%
-      dplyr::transmute(sample, variable, estimate = "Unadjusted", r = r_before),
-    # after adjustment
-    res %>% dplyr::transmute(sample, variable,
-                             estimate = ifelse(adjusted_for == "pop_size",
-                                               "Adjusted for population size",
-                                               "Adjusted for population density"),
-                             r = r_after)
-  ) %>%
+# ONE figure for the three blocks, with ONE common x scale (rows = block, columns = sample)
+block_labels <- c(continuous  = "4. Continuous adjustment",
+                  decile_adj  = "5. Adjusted by decile group",
+                  decile_both = "6. Decile adjustment + variable in deciles")
+plot_all_blocks <- function(blocks){
+  long <- bind_rows(lapply(names(blocks), function(b){
+    res <- blocks[[b]]
+    bind_rows(
+      res %>% filter(adjusted_for == "pop_size") %>%
+        dplyr::transmute(block = b, sample, variable, estimate = "Unadjusted", r = r_before),
+      res %>% dplyr::transmute(block = b, sample, variable,
+                               estimate = ifelse(adjusted_for == "pop_size",
+                                                 "Adjusted for population size",
+                                                 "Adjusted for population density"),
+                               r = r_after))
+  })) %>%
     filter(is.finite(r)) %>%
     dplyr::mutate(
       estimate = factor(estimate, levels = c("Unadjusted", "Adjusted for population size",
                                              "Adjusted for population density")),
+      block    = factor(block, levels = names(block_labels), labels = block_labels),
       sample   = factor(sample, levels = c("all", "trimmed"),
                         labels = c("All municipalities",
                                    paste0("Without the ", 100 * low_pop_share, "% smallest"))))
-  # variables ordered by their unadjusted correlation in the full sample
-  ord <- res %>% filter(sample == "all", adjusted_for == "pop_size") %>%
+  # variables ordered by their unadjusted correlation (continuous block, full sample)
+  ord <- blocks[["continuous"]] %>% filter(sample == "all", adjusted_for == "pop_size") %>%
     arrange(abs(r_before)) %>% pull(variable)
   long$variable <- factor(long$variable, levels = ord)
   ggplot(long, aes(r, variable, colour = estimate, shape = estimate)) +
     geom_vline(xintercept = 0, colour = "grey50", linewidth = 0.4) +
-    geom_line(aes(group = variable), colour = "grey80", linewidth = 0.5,
-              orientation = "y") +                                  # joins the estimates of a variable
-    geom_point(size = 2.6, alpha = 0.9) +
+    geom_line(aes(group = variable), colour = "grey80", linewidth = 0.5, orientation = "y") +
+    geom_point(size = 2.4, alpha = 0.9) +
     scale_colour_manual(values = c("Unadjusted" = "black",
                                    "Adjusted for population size" = "#0072B2",
                                    "Adjusted for population density" = "#D55E00")) +
     scale_shape_manual(values = c("Unadjusted" = 16, "Adjusted for population size" = 17,
                                   "Adjusted for population density" = 15)) +
-    facet_wrap(~ sample) +
+    facet_grid(block ~ sample) +                       # same x scale in every panel (scales = "fixed")
     labs(x = "Weighted correlation with the relative excess of births (2017-2025)",
-         y = NULL, colour = NULL, shape = NULL, title = title) +
+         y = NULL, colour = NULL, shape = NULL) +
     theme_minimal(base_size = 10) +
-    theme(legend.position = "bottom", panel.grid.minor = element_blank())
+    theme(legend.position = "bottom", panel.grid.minor = element_blank(),
+          strip.text.y = element_text(angle = 0, hjust = 0))
 }
 
-for (b in names(blocks)){
-  p <- plot_block(blocks[[b]], titles[[b]])
-  ggsave(paste0(fig_path, "mun_corr_partial_", b, ".png"), p,
-         width = 11, height = 0.35 * length(vars) + 2.5, dpi = 200, bg = "white")
-  print(p)
-}
+p_summary <- plot_all_blocks(blocks)
+ggsave(paste0(fig_path, "mun_corr_partial_summary.png"), p_summary,
+       width = 11, height = 3 * (0.3 * length(vars) + 1) + 1.5, dpi = 200, bg = "white")
+print(p_summary)
