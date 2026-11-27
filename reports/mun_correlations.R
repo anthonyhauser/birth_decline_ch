@@ -317,53 +317,57 @@ write.csv(bind_rows(blocks),
 ## 7. VISUAL SUMMARY OF THE TABLES (dot plots: before vs after adjustment)
 ################################################################################
 # ONE figure for the three blocks, one common x scale.
-#   rows    = block (4 continuous / 5 decile adjustment / 6 decile adjustment + variable in deciles)
-#   columns = what we adjust for (population size | population density)
-#   colour  = type of municipalities kept (all | without the smallest 10%)
-#   shape   = unadjusted (circle) or adjusted (triangle); a thin line joins before and after
-#   each colour is shifted slightly up/down so that the two never overlap
+#   rows   = block (4 continuous / 5 decile adjustment / 6 decile adjustment + variable in deciles)
+#   colour = type of municipalities kept (all | without the smallest 10%)
+#   shape  = 3 categories: unadjusted | adjusted for population size | adjusted for population density
+#   each colour is shifted slightly up/down so that the colours never overlap;
+#   thin lines join the unadjusted estimate to each adjusted one
 block_labels <- c(continuous  = "4. Continuous adjustment",
                   decile_adj  = "5. Adjusted by decile group",
                   decile_both = "6. Decile adjustment +\nvariable in deciles")
+est_levels <- c("Unadjusted", "Adjusted for population size", "Adjusted for population density")
 plot_all_blocks <- function(blocks, shift = 0.17){
-  long <- bind_rows(lapply(names(blocks), function(b) blocks[[b]] %>% dplyr::mutate(block = b)))
-  long <- long %>%
+  long <- bind_rows(lapply(names(blocks), function(b) blocks[[b]] %>% dplyr::mutate(block = b))) %>%
     dplyr::mutate(
-      block        = factor(block, levels = names(block_labels), labels = block_labels),
-      sample_lab   = factor(sample, levels = c("all", "trimmed"),
-                            labels = c("All municipalities",
-                                       paste0("Without the ", 100 * low_pop_share, "% smallest"))),
-      adjusted_lab = factor(adjusted_for, levels = c("pop_size", "pop_density"),
-                            labels = c("Adjusted for population size", "Adjusted for population density")))
+      block      = factor(block, levels = names(block_labels), labels = block_labels),
+      sample_lab = factor(sample, levels = c("all", "trimmed"),
+                          labels = c("All municipalities",
+                                     paste0("Without the ", 100 * low_pop_share, "% smallest"))))
   # variables ordered by their unadjusted correlation (continuous block, full sample)
   ord <- blocks[["continuous"]] %>% filter(sample == "all", adjusted_for == "pop_size") %>%
     arrange(abs(r_before)) %>% pull(variable)
   long <- long %>%
     dplyr::mutate(y = as.numeric(factor(variable, levels = ord)) +
                       ifelse(sample == "all", shift, -shift))        # vertical shift per colour
-  pts <- bind_rows(
-    long %>% dplyr::transmute(block, adjusted_lab, sample_lab, y, r = r_before, status = "Unadjusted"),
-    long %>% dplyr::transmute(block, adjusted_lab, sample_lab, y, r = r_after,  status = "Adjusted")) %>%
-    filter(is.finite(r)) %>%
-    dplyr::mutate(status = factor(status, levels = c("Unadjusted", "Adjusted")))
-  seg <- long %>% filter(is.finite(r_before), is.finite(r_after))
+  # the three estimates per variable / sample / block
+  unadj <- long %>% filter(adjusted_for == "pop_size") %>%
+    dplyr::transmute(block, sample_lab, y, variable, r = r_before, estimate = est_levels[1])
+  adj   <- long %>%
+    dplyr::transmute(block, sample_lab, y, variable, r = r_after,
+                     estimate = ifelse(adjusted_for == "pop_size", est_levels[2], est_levels[3]))
+  pts <- bind_rows(unadj, adj) %>% filter(is.finite(r)) %>%
+    dplyr::mutate(estimate = factor(estimate, levels = est_levels))
+  seg <- adj %>% filter(is.finite(r)) %>%
+    left_join(unadj %>% dplyr::select(block, sample_lab, variable, r0 = r),
+              by = c("block", "sample_lab", "variable"))
   cols <- c("#0072B2", "#D55E00"); names(cols) <- levels(long$sample_lab)
   ggplot() +
     geom_vline(xintercept = 0, colour = "grey50", linewidth = 0.4) +
-    geom_segment(data = seg, aes(x = r_before, xend = r_after, y = y, yend = y, colour = sample_lab),
-                 linewidth = 0.5, alpha = 0.5) +
-    geom_point(data = pts, aes(r, y, colour = sample_lab, shape = status), size = 2.4) +
+    geom_segment(data = seg, aes(x = r0, xend = r, y = y, yend = y, colour = sample_lab),
+                 linewidth = 0.4, alpha = 0.45) +
+    geom_point(data = pts, aes(r, y, colour = sample_lab, shape = estimate), size = 2.4) +
     scale_colour_manual(values = cols, name = "Municipalities kept") +
-    scale_shape_manual(values = c("Unadjusted" = 16, "Adjusted" = 17), name = NULL) +
+    scale_shape_manual(values = c(16, 17, 15), name = NULL, breaks = est_levels,
+                       labels = est_levels) +
     scale_y_continuous(breaks = seq_along(ord), labels = ord, name = NULL) +
-    facet_grid(block ~ adjusted_lab) +                  # same x scale in every panel
+    facet_grid(block ~ .) +                              # same x scale in every panel
     labs(x = "Weighted correlation with the relative excess of births (2017-2025)") +
     theme_minimal(base_size = 10) +
-    theme(legend.position = "bottom", panel.grid.minor = element_blank(),
+    theme(legend.position = "bottom", legend.box = "vertical", panel.grid.minor = element_blank(),
           strip.text.y = element_text(angle = 0, hjust = 0))
 }
 
 p_summary <- plot_all_blocks(blocks)
 ggsave(paste0(fig_path, "mun_corr_partial_summary.png"), p_summary,
-       width = 11, height = 3 * (0.3 * length(vars) + 1) + 1.5, dpi = 200, bg = "white")
+       width = 9, height = 3 * (0.4 * length(vars) + 0.8) + 1.5, dpi = 200, bg = "white")
 print(p_summary)
