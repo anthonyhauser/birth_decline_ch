@@ -167,7 +167,7 @@ p_heat <- ggplot(heat_df, aes(var1, var2, fill = r)) +
   theme_minimal(base_size = 10) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1), panel.grid = element_blank())
 ggsave(paste0(fig_path, "mun_corr_heatmap_variables.png"), p_heat,
-       width = 9, height = 8, dpi = 200)
+       width = 9, height = 8, dpi = 200, bg = "white")
 write.csv(round(cor_mat, 3), paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
                                      "_mun_variable_correlation_matrix.csv"))
 print(p_heat)
@@ -212,7 +212,8 @@ scatter_scenarios <- function(dat, file){
                  "Without the 10% smallest" = "#0072B2",
                  "Without the 10% biggest" = "#009E73")
   p <- ggplot(long, aes(value, rel_exc)) +
-    geom_point(aes(size = w, fill = size_group), shape = 21, colour = "transparent", stroke = 0, alpha = 0.35) +
+    geom_point(data = long %>% arrange(size_group == "middle 80%"  ) %>% arrange(desc(size_group == "middle 80%")),   # middle first, small/big groups drawn on top
+               aes(size = w, fill = size_group), shape = 21, colour = "white", stroke = 0.15, alpha = 0.7) +
     geom_smooth(data = long, aes(weight = w, colour = "All municipalities"),
                 method = "lm", se = FALSE, linewidth = 0.8) +
     geom_smooth(data = filter(long, size_group != "10% smallest"),
@@ -223,16 +224,16 @@ scatter_scenarios <- function(dat, file){
                 method = "lm", se = FALSE, linewidth = 0.8) +
     geom_text(data = r_long, aes(x = -Inf, y = Inf, label = txt, colour = scenario, vjust = vj),
               hjust = -0.08, size = 3, fontface = "bold", inherit.aes = FALSE, show.legend = FALSE) +
-    scale_fill_manual(values = c("10% smallest" = "#E69F00", "middle 80%" = "grey60",
+    scale_fill_manual(values = c("10% smallest" = "#E69F00", "middle 80%" = "grey70",
                                  "10% biggest" = "#7B3294"), name = "Municipality size") +
     scale_colour_manual(values = line_cols, name = "Linear fit (weighted)") +
-    scale_size_area(max_size = 5, guide = "none") +
-    guides(fill = guide_legend(override.aes = list(size = 3, alpha = 0.8))) +
+    scale_size(range = c(1.1, 5), trans = "sqrt", guide = "none") +   # even the tiny municipalities stay visible
+    guides(fill = guide_legend(override.aes = list(size = 3.5, alpha = 1))) +
     facet_wrap(~ lab, scales = "free_x", ncol = 3) +
     labs(x = NULL, y = "Relative excess births (2017-2025)",
          title = paste0("Unadjusted correlations (n = ", nrow(dat), " municipalities)")) +
     theme_minimal(base_size = 9) + theme(legend.position = "bottom")
-  ggsave(file, p, width = 12, height = 2.9 * ceiling(length(vars) / 3) + 1.5, dpi = 200)
+  ggsave(file, p, width = 12, height = 2.9 * ceiling(length(vars) / 3) + 1.5, dpi = 200, bg = "white")
   invisible(p)
 }
 p_scatter <- scatter_scenarios(d_all, paste0(fig_path, "mun_corr_scatter.png"))
@@ -358,6 +359,6 @@ plot_block <- function(res, title){
 for (b in names(blocks)){
   p <- plot_block(blocks[[b]], titles[[b]])
   ggsave(paste0(fig_path, "mun_corr_partial_", b, ".png"), p,
-         width = 11, height = 0.35 * length(vars) + 2.5, dpi = 200)
+         width = 11, height = 0.35 * length(vars) + 2.5, dpi = 200, bg = "white")
   print(p)
 }
