@@ -3,6 +3,7 @@
 # (2017-2025) and municipality characteristics. Population-weighted (women 15-50).
 #
 #   1. load data
+#   1b. correlation matrix (heatmap) between all the variables
 #   2. scatterplots (unadjusted, linear fit), all municipalities
 #   3. same, without the 10% smallest municipalities
 #   4. partial correlation, CONTINUOUS adjustment (pop. size | pop. density) x (all | trimmed)
@@ -124,6 +125,49 @@ cut_pop <- quantile(d_all$n_pop, low_pop_share, names = FALSE)
 d_trim <- d_all %>% filter(n_pop > cut_pop)
 datasets <- list(all = d_all, trimmed = d_trim)
 cat("\nMunicipalities: all =", nrow(d_all), "| trimmed (n_pop >", round(cut_pop), "women 15-50) =", nrow(d_trim), "\n")
+
+
+################################################################################
+## 1b. CORRELATION MATRIX BETWEEN THE VARIABLES (heatmap)
+################################################################################
+# variables = those of explanatory_var_df (R/000_setup.R) + population size
+if (!exists("explanatory_var_df"))
+  explanatory_var_df <- data.frame(explanatory_var = c(
+    "pop_dens_building", "pop_dens", "pop_dens_tot", "prop_infrastructure", "prop_building",
+    "prop_individual_houses", "rel_empl_mean", "sep", "votation_paternity_leave",
+    "votation_reduce_childcare_tax", "votation_family_tax_education_support",
+    "votation_womens_suffrage"))
+heat_vars     <- unique(c(intersect(explanatory_var_df$explanatory_var, names(d)), size_var))
+heat_weighted <- TRUE       # TRUE: population-weighted correlations (as in the rest); FALSE: plain Pearson
+
+cor_mat <- sapply(heat_vars, function(a) sapply(heat_vars, function(b)
+  if (heat_weighted) wcor(d_all[[a]], d_all[[b]], d_all$n_pop)
+  else cor(d_all[[a]], d_all[[b]], use = "pairwise.complete.obs")))
+dimnames(cor_mat) <- list(heat_vars, heat_vars)
+
+# order the variables so that similar ones (|r| high) sit next to each other
+cm0 <- cor_mat; cm0[is.na(cm0)] <- 0
+ord <- hclust(as.dist(1 - abs(cm0)))$order
+heat_df <- as.data.frame(as.table(cor_mat)) %>%
+  dplyr::rename(var1 = Var1, var2 = Var2, r = Freq) %>%
+  dplyr::mutate(var1 = factor(var1, levels = heat_vars[ord]),
+                var2 = factor(var2, levels = rev(heat_vars[ord])))
+
+p_heat <- ggplot(heat_df, aes(var1, var2, fill = r)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = sprintf("%.2f", r)), size = 2.6) +
+  scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B",
+                       midpoint = 0, limits = c(-1, 1), na.value = "grey90", name = "r") +
+  labs(x = NULL, y = NULL,
+       title = paste0("Correlation between the variables (", ifelse(heat_weighted, "population-weighted", "unweighted"),
+                      ", ", nrow(d_all), " municipalities)")) +
+  theme_minimal(base_size = 10) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), panel.grid = element_blank())
+ggsave(paste0(fig_path, "mun_corr_heatmap_variables.png"), p_heat,
+       width = 9, height = 8, dpi = 200)
+write.csv(round(cor_mat, 3), paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
+                                     "_mun_variable_correlation_matrix.csv"))
+print(p_heat)
 
 
 ################################################################################
