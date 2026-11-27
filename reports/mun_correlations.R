@@ -228,3 +228,54 @@ for (b in names(blocks)){
 write.csv(bind_rows(blocks),
           paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
                  "_mun_correlations_all_blocks_long.csv"), row.names = FALSE)
+
+
+################################################################################
+## 7. VISUAL SUMMARY OF THE TABLES (dot plots: before vs after adjustment)
+################################################################################
+plot_block <- function(res, title){
+  long <- bind_rows(
+    # unadjusted r (identical for both adjusters within a sample: take one)
+    res %>% filter(adjusted_for == "pop_size") %>%
+      dplyr::transmute(sample, variable, estimate = "Unadjusted", r = r_before),
+    # after adjustment
+    res %>% dplyr::transmute(sample, variable,
+                             estimate = ifelse(adjusted_for == "pop_size",
+                                               "Adjusted for population size",
+                                               "Adjusted for population density"),
+                             r = r_after)
+  ) %>%
+    filter(is.finite(r)) %>%
+    dplyr::mutate(
+      estimate = factor(estimate, levels = c("Unadjusted", "Adjusted for population size",
+                                             "Adjusted for population density")),
+      sample   = factor(sample, levels = c("all", "trimmed"),
+                        labels = c("All municipalities",
+                                   paste0("Without the ", 100 * low_pop_share, "% smallest"))))
+  # variables ordered by their unadjusted correlation in the full sample
+  ord <- res %>% filter(sample == "all", adjusted_for == "pop_size") %>%
+    arrange(abs(r_before)) %>% pull(variable)
+  long$variable <- factor(long$variable, levels = ord)
+  ggplot(long, aes(r, variable, colour = estimate, shape = estimate)) +
+    geom_vline(xintercept = 0, colour = "grey50", linewidth = 0.4) +
+    geom_line(aes(group = variable), colour = "grey80", linewidth = 0.5,
+              orientation = "y") +                                  # joins the estimates of a variable
+    geom_point(size = 2.6, alpha = 0.9) +
+    scale_colour_manual(values = c("Unadjusted" = "black",
+                                   "Adjusted for population size" = "#0072B2",
+                                   "Adjusted for population density" = "#D55E00")) +
+    scale_shape_manual(values = c("Unadjusted" = 16, "Adjusted for population size" = 17,
+                                  "Adjusted for population density" = 15)) +
+    facet_wrap(~ sample) +
+    labs(x = "Weighted correlation with the relative excess of births (2017-2025)",
+         y = NULL, colour = NULL, shape = NULL, title = title) +
+    theme_minimal(base_size = 10) +
+    theme(legend.position = "bottom", panel.grid.minor = element_blank())
+}
+
+for (b in names(blocks)){
+  p <- plot_block(blocks[[b]], titles[[b]])
+  ggsave(paste0(fig_path, "mun_corr_partial_", b, ".png"), p,
+         width = 11, height = 0.35 * length(vars) + 2.5, dpi = 200)
+  print(p)
+}
