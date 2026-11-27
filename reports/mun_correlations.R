@@ -251,10 +251,10 @@ print(p_scatter)
 ################################################################################
 adjusters <- c(pop_size = size_var, pop_density = dens_var)
 
-run_block <- function(mode){
+run_block <- function(mode, weighted = TRUE){   # weighted = FALSE: every municipality counts equally
   bind_rows(lapply(names(datasets), function(trim){
     dd <- datasets[[trim]]
-    y  <- dd$rel_exc; w <- dd$n_pop
+    y  <- dd$rel_exc; w <- if (weighted) dd$n_pop else rep(1, nrow(dd))
     bind_rows(lapply(names(adjusters), function(adj){
       zv <- adjusters[[adj]]
       z  <- dd[[zv]]
@@ -263,7 +263,7 @@ run_block <- function(mode){
       bind_rows(lapply(vars, function(v){
         x <- dd[[v]]
         if (mode == "decile_both") x <- decile(x, w)           # variable of interest in deciles
-        data.frame(mode = mode, sample = trim, adjusted_for = adj, variable = v,
+        data.frame(mode = paste0(mode, ifelse(weighted, "", "_unweighted")), sample = trim, adjusted_for = adj, variable = v,
                    n_mun    = sum(is.finite(x) & is.finite(y) & is.finite(w)),
                    r_before = wcor(x, y, w),
                    r_after  = if (v == zv) NA_real_ else wpcor(x, y, z, w))
@@ -298,11 +298,13 @@ wide_table <- function(res){
 blocks <- list(
   continuous  = run_block("continuous"),     # 4. adjust for continuous size / density
   decile_adj  = run_block("decile_adj"),     # 5. adjust for decile group of size / density
-  decile_both = run_block("decile_both")     # 6. + variable of interest in deciles
+  decile_both = run_block("decile_both"),    # 6. + variable of interest in deciles
+  decile_both_unweighted = run_block("decile_both", weighted = FALSE)   # 6b. same, NOT population-weighted
 )
 titles <- c(continuous  = "4. Partial correlation - continuous adjustment",
             decile_adj  = "5. Partial correlation - adjustment by decile group (size / density)",
-            decile_both = "6. Partial correlation - decile adjustment AND variable of interest in deciles")
+            decile_both = "6. Partial correlation - decile adjustment AND variable of interest in deciles",
+            decile_both_unweighted = "6b. Same as 6 but UNWEIGHTED (every municipality counts equally)")
 
 for (b in names(blocks)){
   cat("\n\n==", titles[[b]], "==\n",
@@ -331,7 +333,8 @@ write.csv(bind_rows(blocks),
 #   thin lines join the unadjusted estimate to each adjusted one
 block_labels <- c(continuous  = "4. Continuous adjustment",
                   decile_adj  = "5. Adjusted by decile group",
-                  decile_both = "6. Decile adjustment + variable in deciles")
+                  decile_both = "6. Decile adjustment + variable in deciles",
+                  decile_both_unweighted = "6b. Same as 6, unweighted")
 est_levels <- c("Unadjusted", "Adjusted for population size", "Adjusted for population density")
 plot_all_blocks <- function(blocks, shift = 0.22){
   long <- bind_rows(lapply(names(blocks), function(b) blocks[[b]] %>% dplyr::mutate(block = b))) %>%
@@ -369,7 +372,7 @@ plot_all_blocks <- function(blocks, shift = 0.22){
                        labels = est_levels) +
     scale_y_continuous(breaks = seq_along(ord), labels = ord, name = NULL) +
     facet_wrap(~ block, ncol = 2) +                      # two columns, same x scale in every panel
-    labs(x = "Weighted correlation with the relative excess of births (2017-2025)") +
+    labs(x = "Correlation with the relative excess of births (2017-2025); population-weighted, except panel 6b (unweighted)") +
     theme_bw() +                                         # default theme
     theme(legend.position = "bottom", legend.box = "vertical")
 }
