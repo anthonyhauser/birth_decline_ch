@@ -74,15 +74,24 @@ d <- df_var0 %>% left_join(mun_rel, by = "mun_id")
 ################################################################################
 ## SETTINGS AND HELPERS (everything below only needs the data frame `d`)
 ################################################################################
-dens_var       <- "pop_dens"   # population density indicator used for the adjustment
+dens_var       <- "pop_dens_building"   # density indicator used for the adjustment (the one of main Figure 4)
 size_var       <- "n_pop"      # population size = women 15-50 (also the weight)
 low_pop_share  <- 0.10         # "trimmed" analyses drop this share of the smallest municipalities
 n_groups       <- 10           # deciles
 decile_weighted <- FALSE       # FALSE: ~10% of municipalities per decile; TRUE: ~10% of the population
 log_adjust     <- FALSE        # TRUE: continuous adjustment on log10 of size/density (skewed variables)
 
-# variables whose correlation with the excess is examined (everything except ids / categorical / outcome)
-vars <- setdiff(names(d), c("mun_id", "mun_name", "urban_rural_type2", "rel_exc"))
+# variables whose correlation with the excess is examined: those of explanatory_var_df
+# (R/000_setup.R) + population size. The density / land-use indicators that are highly correlated
+# with pop_dens_building (the one of main Figure 4) are left out here (they stay in the heatmap).
+if (!exists("explanatory_var_df"))
+  explanatory_var_df <- data.frame(explanatory_var = c(
+    "pop_dens_building", "pop_dens", "pop_dens_tot", "prop_infrastructure", "prop_building",
+    "prop_individual_houses", "rel_empl_mean", "sep", "votation_paternity_leave",
+    "votation_reduce_childcare_tax", "votation_family_tax_education_support",
+    "votation_womens_suffrage"))
+drop_density <- c("pop_dens", "pop_dens_tot", "prop_infrastructure", "prop_building")
+vars <- c(setdiff(intersect(explanatory_var_df$explanatory_var, names(d)), drop_density), size_var)
 
 # weighted Pearson correlation
 wcor <- function(x, y, w){
@@ -130,13 +139,7 @@ cat("\nMunicipalities: all =", nrow(d_all), "| trimmed (n_pop >", round(cut_pop)
 ################################################################################
 ## 1b. CORRELATION MATRIX BETWEEN THE VARIABLES (heatmap)
 ################################################################################
-# variables = those of explanatory_var_df (R/000_setup.R) + population size
-if (!exists("explanatory_var_df"))
-  explanatory_var_df <- data.frame(explanatory_var = c(
-    "pop_dens_building", "pop_dens", "pop_dens_tot", "prop_infrastructure", "prop_building",
-    "prop_individual_houses", "rel_empl_mean", "sep", "votation_paternity_leave",
-    "votation_reduce_childcare_tax", "votation_family_tax_education_support",
-    "votation_womens_suffrage"))
+# variables = ALL those of explanatory_var_df (R/000_setup.R) + population size (no density variable dropped here)
 heat_vars     <- unique(c(intersect(explanatory_var_df$explanatory_var, names(d)), size_var))
 heat_weighted <- TRUE       # TRUE: population-weighted correlations (as in the rest); FALSE: plain Pearson
 
