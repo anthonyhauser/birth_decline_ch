@@ -324,7 +324,7 @@ write.csv(bind_rows(blocks),
 #   thin lines join the unadjusted estimate to each adjusted one
 block_labels <- c(continuous  = "4. Continuous adjustment",
                   decile_adj  = "5. Adjusted by decile group",
-                  decile_both = "6. Decile adjustment +\nvariable in deciles")
+                  decile_both = "6. Decile adjustment + variable in deciles")
 est_levels <- c("Unadjusted", "Adjusted for population size", "Adjusted for population density")
 plot_all_blocks <- function(blocks, shift = 0.17){
   long <- bind_rows(lapply(names(blocks), function(b) blocks[[b]] %>% dplyr::mutate(block = b))) %>%
@@ -360,11 +360,10 @@ plot_all_blocks <- function(blocks, shift = 0.17){
     scale_shape_manual(values = c(16, 17, 15), name = NULL, breaks = est_levels,
                        labels = est_levels) +
     scale_y_continuous(breaks = seq_along(ord), labels = ord, name = NULL) +
-    facet_grid(block ~ .) +                              # same x scale in every panel
+    facet_wrap(~ block, ncol = 1) +                      # one panel per block, same x scale in every panel
     labs(x = "Weighted correlation with the relative excess of births (2017-2025)") +
-    theme_minimal(base_size = 10) +
-    theme(legend.position = "bottom", legend.box = "vertical", panel.grid.minor = element_blank(),
-          strip.text.y = element_text(angle = 0, hjust = 0))
+    theme_bw() +                                         # default theme
+    theme(legend.position = "bottom", legend.box = "vertical")
 }
 
 p_summary <- plot_all_blocks(blocks)
