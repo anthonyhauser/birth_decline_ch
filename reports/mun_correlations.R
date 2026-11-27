@@ -4,8 +4,8 @@
 #
 #   1. load data
 #   1b. correlation matrix (heatmap) between all the variables
-#   2. scatterplots (unadjusted, linear fit), all municipalities
-#   3. same, without the 10% smallest municipalities
+#   2.-3. scatterplots (unadjusted, linear fit): all municipalities, without the 10% smallest,
+#         and without the 10% biggest, in one plot
 #   4. partial correlation, CONTINUOUS adjustment (pop. size | pop. density) x (all | trimmed)
 #   5. partial correlation, adjustment by DECILE group (pop. size | pop. density) x (all | trimmed)
 #   6. same as 5, but the variable of interest is ALSO taken in deciles
@@ -174,34 +174,69 @@ print(p_heat)
 
 
 ################################################################################
-## 2.-3. SCATTERPLOTS: unadjusted, linear fit (population weighted)
+## 2.-3. SCATTERPLOTS: unadjusted, linear fit (population weighted), 3 scenarios in ONE plot
+##   - all municipalities (black line)
+##   - without the 10% smallest municipalities (blue line)
+##   - without the 10% biggest municipalities (green line)
+##   points are coloured by size group: 10% smallest / middle 80% / 10% biggest
 ################################################################################
-scatter_all <- function(dat, title, file){
+cut_big <- quantile(d_all$n_pop, 1 - low_pop_share, names = FALSE)
+scatter_scenarios <- function(dat, file){
+  dat <- dat %>% dplyr::mutate(
+    size_group = factor(ifelse(n_pop <= cut_pop, "10% smallest",
+                        ifelse(n_pop >= cut_big, "10% biggest", "middle 80%")),
+                        levels = c("10% smallest", "middle 80%", "10% biggest")))
   long <- dat %>%
-    dplyr::mutate(w = n_pop) %>%                                   # w = weight (n_pop is also a variable)
-    dplyr::select(mun_id, w, rel_exc, all_of(vars)) %>%
+    dplyr::mutate(w = n_pop) %>%                       # w = weight (n_pop is also a variable)
+    dplyr::select(mun_id, w, size_group, rel_exc, all_of(vars)) %>%
     pivot_longer(all_of(vars), names_to = "variable", values_to = "value") %>%
     filter(is.finite(value))
   r_tab <- long %>% group_by(variable) %>%
-    dplyr::summarise(r = wcor(value, rel_exc, w), n = dplyr::n(), .groups = "drop") %>%
-    dplyr::mutate(lab = paste0(variable, "\nr = ", sprintf("%.2f", r), " (n = ", n, ")"))
+    dplyr::summarise(
+      r_all   = wcor(value, rel_exc, w),
+      r_nosm  = wcor(value[size_group != "10% smallest"], rel_exc[size_group != "10% smallest"],
+                     w[size_group != "10% smallest"]),
+      r_nobig = wcor(value[size_group != "10% biggest"], rel_exc[size_group != "10% biggest"],
+                     w[size_group != "10% biggest"]), .groups = "drop") %>%
+    dplyr::mutate(lab = variable)
+  r_long <- r_tab %>%
+    dplyr::transmute(lab, `All municipalities` = r_all,
+                     `Without the 10% smallest` = r_nosm,
+                     `Without the 10% biggest`  = r_nobig) %>%
+    pivot_longer(-lab, names_to = "scenario", values_to = "r") %>%
+    dplyr::mutate(vj  = c("All municipalities" = 1.3, "Without the 10% smallest" = 2.7,
+                          "Without the 10% biggest" = 4.1)[scenario],   # each scenario on its own line
+                  txt = paste0("r = ", sprintf("%.2f", r)))
   long <- long %>% left_join(r_tab %>% dplyr::select(variable, lab), by = "variable")
+  line_cols <- c("All municipalities" = "black",
+                 "Without the 10% smallest" = "#0072B2",
+                 "Without the 10% biggest" = "#009E73")
   p <- ggplot(long, aes(value, rel_exc)) +
-    geom_point(aes(size = w), alpha = 0.25, colour = "steelblue") +
-    geom_smooth(aes(weight = w), method = "lm", se = TRUE, colour = "darkred", linewidth = 0.7) +
+    geom_point(aes(size = w, fill = size_group), shape = 21, colour = "transparent", stroke = 0, alpha = 0.35) +
+    geom_smooth(data = long, aes(weight = w, colour = "All municipalities"),
+                method = "lm", se = FALSE, linewidth = 0.8) +
+    geom_smooth(data = filter(long, size_group != "10% smallest"),
+                aes(weight = w, colour = "Without the 10% smallest"),
+                method = "lm", se = FALSE, linewidth = 0.8) +
+    geom_smooth(data = filter(long, size_group != "10% biggest"),
+                aes(weight = w, colour = "Without the 10% biggest"),
+                method = "lm", se = FALSE, linewidth = 0.8) +
+    geom_text(data = r_long, aes(x = -Inf, y = Inf, label = txt, colour = scenario, vjust = vj),
+              hjust = -0.08, size = 3, fontface = "bold", inherit.aes = FALSE, show.legend = FALSE) +
+    scale_fill_manual(values = c("10% smallest" = "#E69F00", "middle 80%" = "grey60",
+                                 "10% biggest" = "#7B3294"), name = "Municipality size") +
+    scale_colour_manual(values = line_cols, name = "Linear fit (weighted)") +
     scale_size_area(max_size = 5, guide = "none") +
-    facet_wrap(~ lab, scales = "free_x", ncol = 4) +
-    labs(x = NULL, y = "Relative excess births (2017-2025)", title = title) +
-    theme_minimal(base_size = 9)
-  ggsave(file, p, width = 13, height = 2.4 * ceiling(length(vars) / 4) + 1, dpi = 200)
+    guides(fill = guide_legend(override.aes = list(size = 3, alpha = 0.8))) +
+    facet_wrap(~ lab, scales = "free_x", ncol = 3) +
+    labs(x = NULL, y = "Relative excess births (2017-2025)",
+         title = paste0("Unadjusted correlations (n = ", nrow(dat), " municipalities)")) +
+    theme_minimal(base_size = 9) + theme(legend.position = "bottom")
+  ggsave(file, p, width = 12, height = 2.9 * ceiling(length(vars) / 3) + 1.5, dpi = 200)
   invisible(p)
 }
-p_all  <- scatter_all(d_all,  paste0("Unadjusted, all municipalities (n = ", nrow(d_all), ")"),
-                      paste0(fig_path, "mun_corr_scatter_all.png"))
-p_trim <- scatter_all(d_trim, paste0("Unadjusted, without the ", 100 * low_pop_share,
-                                     "% smallest municipalities (n = ", nrow(d_trim), ")"),
-                      paste0(fig_path, "mun_corr_scatter_trimmed.png"))
-print(p_all); print(p_trim)
+p_scatter <- scatter_scenarios(d_all, paste0(fig_path, "mun_corr_scatter.png"))
+print(p_scatter)
 
 
 ################################################################################
