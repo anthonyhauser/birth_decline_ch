@@ -1,6 +1,8 @@
 ---
-title: "Birth decline in Switzerland: supplementary figures"
+title: "Birth decline in Switzerland: supplementary material"
 bibliography: ../manuscript/birth_decline_ch_bib_AH.bib
+csl: the-lancet.csl       # numbered references (Lancet style), superscript numbers
+link-citations: true      # the number is a hyperlink to the reference list
 format:
   html:
     theme: cosmo
@@ -12,6 +14,18 @@ format:
     toc-depth: 3      # show subsections up to 3 levels
     self-contained: true
     toc-fold: true     # allow collapsing/expanding sections
+  pdf:
+    documentclass: article
+    fontsize: 11pt
+    geometry: margin=2cm
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    fig-pos: "H"
+    colorlinks: true
+    linkcolor: blue
+    citecolor: blue
+    urlcolor: blue
 execute:
   echo: false
   fig-width: 7
@@ -224,7 +238,7 @@ fig3_txt = 'excess_birth_adj2_mun_df %>%
     mid = "lightyellow",
     high = "green",
     midpoint = 0,
-    breaks = c(-0.2, 0, 0.2),
+    breaks = seq(-1, 1, by = 0.2),             # ticks over the whole range of the data (e.g. +-40% if present)
     labels = scales::percent_format(accuracy = 1),
     #limits = c(-0.4, 0.4)
   ) +
@@ -235,13 +249,19 @@ fig3_txt = 'excess_birth_adj2_mun_df %>%
     legend.direction     = "vertical"
   )'
 
+# variables kept for the decile figures and the table: the explanatory variables of explanatory_var_df
+# without the density / land-use indicators that are highly correlated with pop_dens_building
+selected_vars = c("pop_dens_building", "prop_individual_houses", "rel_empl_mean", "sep",
+                  "votation_paternity_leave", "votation_reduce_childcare_tax",
+                  "votation_family_tax_education_support", "votation_womens_suffrage")
+
 fig4_txt ='
 childless_plot = ifelse(length(unique(excess_by_ntiles_df$childless))==2,TRUE,FALSE)
 excess_by_ntiles_df %>% 
   left_join(explanatory_var_df %>% 
               dplyr::mutate(explanatory_var = paste0(explanatory_var,"_ntile")),by="explanatory_var") %>% 
-  filter(!is.na(explanatory_var2), childless==childless_plot) %>% 
-  dplyr::mutate(explanatory_var2 = factor(explanatory_var2, levels = explanatory_var_df$explanatory_var2)) %>% 
+  filter(!is.na(explanatory_var2), explanatory_var %in% paste0(selected_vars,"_ntile"), childless==childless_plot) %>% 
+  dplyr::mutate(explanatory_var2 = factor(explanatory_var2, levels = explanatory_var_df$explanatory_var2[explanatory_var_df$explanatory_var %in% selected_vars])) %>% 
   ggplot(aes(x = ntile, y = rel_exc_mean, ymin = rel_exc_lwb, ymax = rel_exc_upb))+
   geom_ribbon(alpha = 0.2) +
   geom_line() +
@@ -345,7 +365,7 @@ The resulting proportion $q^{*}_{m,a}$ multiplies the population of the municipa
 ```{r, echo=FALSE}
 #| label: tbl-variables
 #| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (main Figure 4 and supplementary figures below)."
-# one row per variable of explanatory_var_df (R/000_setup.R), in the same order and with the same titles as in the figures
+# one row per selected variable (see selected_vars above), same order and titles as in the figures
 variable_definition = c(
   pop_dens_building = "Population density relative to the built-up area: population density of the total municipal area divided by the share of the total area covered by buildings (derived).",
   pop_dens = "Resident population per km2 of productive area, 2024.",
@@ -369,11 +389,12 @@ variable_reference = c(
   sep = "panczak_swiss_2023",
   votation_paternity_leave = "fso_votations_2026", votation_reduce_childcare_tax = "fso_votations_2026",
   votation_family_tax_education_support = "fso_votations_2026", votation_womens_suffrage = "fso_votations_2026")
+tbl_df = explanatory_var_df[explanatory_var_df$explanatory_var %in% selected_vars, ]
 variable_table_df = data.frame(
-  Variable   = paste0(explanatory_var_df$explanatory_var2, " (`", explanatory_var_df$explanatory_var, "`)"),
-  Definition = unname(variable_definition[explanatory_var_df$explanatory_var]),
-  Reference  = paste0("[@", unname(variable_reference[explanatory_var_df$explanatory_var]), "]"))
-knitr::kable(variable_table_df, row.names = FALSE)
+  Variable   = paste0(tbl_df$explanatory_var2, " (`", tbl_df$explanatory_var, "`)"),
+  Definition = unname(variable_definition[tbl_df$explanatory_var]),
+  Reference  = paste0("[@", unname(variable_reference[tbl_df$explanatory_var]), "]"))
+knitr::kable(variable_table_df, row.names = FALSE, format = "pipe")   # pipe table: wraps long text in html and pdf; citations become superscript links
 ```
 
 ## Correlation between the variables and the excess birth
@@ -494,7 +515,7 @@ for (i in 1:5) {
 
     '#| fig-cap: "**Relative excess birth stratified by variable deciles**"',
     "#| fig-width: 10",
-    "#| fig-height: 14",
+    "#| fig-height: 10",
     "",
 
     fig4_txt,
