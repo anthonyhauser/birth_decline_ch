@@ -322,7 +322,23 @@ cowplot::plot_grid(p4,
 
 ```
 
-# Variables stratified by deciles
+# Method
+
+## Proportion of women without a child by municipality
+
+The first-birth and higher-order-birth subgroup analyses need, for each municipality and age, the proportion of women who have not yet had a child, which defines the population at risk: women without a child for first births, and women with at least one child for second and higher-order births. This proportion is not observed directly, so it was reconstructed for each municipality from the first births (parity 1) and the female population, using a synthetic-cohort approach:
+
+1. For each municipality $m$ and maternal age $a$, we pooled the years 2011-2024 (the period for which municipality-level population counts are available) and computed the probability of a first birth, $p_{m,a} = \sum_{t} B_{m,a,t} / \sum_{t} N_{m,a,t}$, where $B$ is the number of first births and $N$ the number of women (population in January).
+2. The proportion of women still without a child at age $a$ is one minus the cumulated probability of a first birth before age $a$: $q_{m,a} = 1 - \sum_{a' < a} p_{m,a'}$ (equivalently, $q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}$).
+3. Because $q$ is built from cross-sectional data and not from a true cohort, it can become negative in small municipalities. Negative values were set to 0.
+4. To account for women moving between municipalities (about 6% per year), the municipal value was mixed with the national value computed in the same way: $q^{*}_{m,a} = 0.94\, q_{m,a} + 0.06\, q_{\mathrm{CH},a}$.
+5. For age 15, we used the value of age 16, to avoid an empty at-risk population at this age.
+
+The resulting proportion $q^{*}_{m,a}$ multiplies the population of the municipality and age to obtain the population at risk of a first birth, and $1-q^{*}_{m,a}$ the population at risk of a second or higher-order birth.
+
+## Municipality-level explanatory variables
+
+@tbl-variables lists the municipality-level variables used to stratify the relative excess birth by deciles (main Figure 4 and the figures below), with their definition and source.
 
 ```{r, echo=FALSE}
 #| label: tbl-variables
@@ -358,6 +374,12 @@ variable_table_df = data.frame(
 knitr::kable(variable_table_df, row.names = FALSE)
 ```
 
+## Correlation between the variables and the excess birth
+
+For each municipality, the relative excess birth between 2017 and 2025 is the sum of the excess births divided by the sum of the expected births over the period, computed in each posterior draw. For each municipality-level variable, we computed the Pearson correlation with the relative excess birth across municipalities, weighted by the number of women aged 15-50 in the municipality, so that each municipality counts proportionally to its population and the more precisely estimated large municipalities dominate. To assess the role of population density, we also computed the partial correlation, i.e. the correlation after removing, for both the variable and the excess, the part explained by population density (weighted linear regression), and compared it with the unadjusted correlation. The correlation (and the partial correlation) was computed in each posterior draw of the excess birth; we report the median and the 95% credible interval (95% CrI) over the draws. As sensitivity analyses, correlations were also computed without the 10% smallest municipalities, without the 10 biggest municipalities, and without population weights.
+
+# Additional figures
+
 ```{r, results='asis'}
 library(knitr)
 
@@ -374,11 +396,14 @@ for (i in 1:5) {
     excess_birth_year_ctzreg_df = excess_birth_year_ctzreg_df_list[[i]]
   }
 
-  cat(paste0("# ", subgroup_names[i]))
+  h2 = if(i==1) "###" else "####"       # heading level of the sections of this analysis
+  if(i==1) cat("\n\n## Main analysis\n\n")
+  if(i==2) cat("\n\n## Subgroup analysis\n\n")
+  if(i>1)  cat(paste0("\n\n### ", sub("Subgroup analysis: ", "", subgroup_names[i]), "\n\n"))
   
   if(i>1){
   txt <- c(
-    paste0("## Model fit"),
+    paste0(h2, " Model fit"),
     "",
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot1_", i),
@@ -398,6 +423,8 @@ for (i in 1:5) {
   cat("\n\n")
   }
    txt <- c(
+   if(i==1) paste0(h2, " Model fit"),
+   if(i==1) "",
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot1b_", i),
     
@@ -417,7 +444,7 @@ for (i in 1:5) {
   
   if(i>1){
   txt <- c(
-   paste0("## Excess birth"),
+   paste0(h2, " Excess birth"),
    "",
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot2_", i),
@@ -437,7 +464,7 @@ for (i in 1:5) {
   cat("\n\n")
   
   txt <- c(
-   paste0("## Excess birth by municipality"),
+   paste0(h2, " Excess birth by municipality"),
    "",
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot3_", i),
@@ -458,7 +485,7 @@ for (i in 1:5) {
   }
   
    txt <- c(
-   paste0("## Excess birth by variable deciles"),
+   paste0(h2, " Excess birth by variable deciles"),
    "",
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot4_", i),
@@ -479,7 +506,7 @@ for (i in 1:5) {
   
   if(i %in% c(1,3)){
     txt <- c(
-   paste0("## Excess birth by maternal citizenship"),
+   paste0(h2, " Excess birth by maternal citizenship"),
    "",
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot5_", i),
@@ -491,6 +518,25 @@ for (i in 1:5) {
 
     fig5_txt,
 
+    "```",
+    "")
+    
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  }
+  
+  if(i==1){
+    txt <- c(
+   paste0(h2, " Correlation between municipality-level variables and excess birth"),
+   "",
+   "```{r, echo=FALSE}",
+    "#| label: fig-correlation",
+    '#| fig-cap: "**Correlation between municipality-level variables and relative excess birth (2017-2025)**. Weighted correlation, unadjusted and adjusted for population density (continuous adjustment), all municipalities. Points: posterior median; lines: 95% credible interval over the posterior draws."',
+    "#| out-width: 90%",
+    "",
+    "f_corr = '../figure/mun_corr_density_adjusted_cri.png'",
+    "if(file.exists(f_corr)) knitr::include_graphics(f_corr) else cat('Figure not yet generated (run reports/mun_correlations.R).')",
     "```",
     "")
     
