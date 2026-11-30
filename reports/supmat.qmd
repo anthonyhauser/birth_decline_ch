@@ -351,17 +351,23 @@ cowplot::plot_grid(p4,
 
 ## Proportion of women without a child by municipality
 
-The first-birth and higher-order-birth subgroup analyses need, for each municipality and age, the proportion of women who have not yet had a child, which defines the population at risk: women without a child for first births, and women with at least one child for second and higher-order births. This proportion is not observed directly, so it was reconstructed for each municipality from the first births (parity 1) and the female population, using a synthetic-cohort approach:
+The first-birth and higher-order-birth subgroup analyses require, for each municipality and age, the proportion of women who have not yet had a child. This defines the population at risk: childless women for first births and women with at least one child for second and higher-order births. As this proportion is not directly observed, it was reconstructed at the municipal level using first births (parity 1) and female population counts, following a synthetic-cohort approach:
 
-1. For each municipality $m$ and maternal age $a$, we pooled the years 2011-2024 and computed the probability of a first birth, $p_{m,a} = \sum_{t} B_{m,a,t} / \sum_{t} N_{m,a,t}$, where $B$ is the number of first births and $N$ the number of women (population in January).
-2. The proportion of women still without a child at age $a$ is one minus the cumulated probability of a first birth before age $a$: $q_{m,a} = 1 - \sum_{a' < a} p_{m,a'}$ (equivalently, $q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}$).
-3. Because $q$ is built from cross-sectional data and not from a true cohort, it can become negative in small municipalities. Negative values were set to 0.
-4. To account for women moving between municipalities (about 6% per year), the municipal value was mixed with the national value computed in the same way: $q^{*}_{m,a} = 0.94\, q_{m,a} + 0.06\, q_{\mathrm{CH},a}$.
-5. For age 15, we used the value of age 16, to avoid an empty at-risk population at this age.
+For each municipality $m$ and maternal age $a$, we pooled data from 2011 to 2024 and calculated the probability of a first birth:
+$$p_{m,a} = \frac{\sum_t B_{m,a,t}}{\sum_t N_{m,a,t}},$$
+where $B$ denotes the number of first births and $N$ the number of women.
 
-The reconstruction covers 2011-2024: 2011 is the first year for which municipality-level population counts by age are available, which are needed together with the births, and the last year used is 2024 (2025 was not included).
+The proportion of women who remain childless at age $a$ could then be calculated as
+$$q_{m,a} = 1 - \sum_{a'<a} p_{m,a'}.$$
+Equivalently, $q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}$.
 
-The resulting proportion $q^{*}_{m,a}$ multiplies the population of the municipality and age to obtain the population at risk of a first birth, and $1-q^{*}_{m,a}$ the population at risk of a second or higher-order birth.
+Since $q$ is reconstructed from cross-sectional rather than longitudinal cohort data, it can take negative values in small municipalities. These values were set to zero.
+To account for migration between municipalities (approximately 6% per year), municipal estimates were shrunk towards the national estimate $q_{\mathrm{CH},a}$, calculated using the same approach:
+$$q^{*}{m,a} = 0.94,q{m,a} + 0.06,q_{\mathrm{CH},a}.$$
+For age 15, we used the estimate for age 16 to avoid an empty population at risk.
+The reconstruction covers 2011–2024, as municipality-level population counts by age were only available for these years at the time of computation.
+
+The resulting proportion $q^{}_{m,a}$ was used to estimate the population at risk of a first birth by multiplying it by the corresponding municipal female population. The complementary proportion, $1-q^{}_{m,a}$, was used to estimate the population at risk of a second or higher-order birth.
 
 @fig-childless shows the reconstructed proportion of women without a child by age and municipality.
 

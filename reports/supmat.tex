@@ -5,7 +5,7 @@
 \PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
 %
 \documentclass[
-  11pt,
+  10pt,
 ]{article}
 \usepackage{xcolor}
 \usepackage[margin=2cm]{geometry}
@@ -139,6 +139,7 @@
  
 
 
+\usepackage[font=small]{caption}   % captions: \small = 9 pt in a 10 pt document
 \makeatletter
 \@ifpackageloaded{caption}{}{\usepackage{caption}}
 \AtBeginDocument{%
@@ -257,6 +258,25 @@ the municipality and age to obtain the population at risk of a first
 birth, and \(1-q^{*}_{m,a}\) the population at risk of a second or
 higher-order birth.
 
+Figure~\ref{fig-childless} shows the reconstructed proportion of women
+without a child by age and municipality.
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-childless-1.pdf}}
+
+}
+
+\caption{\label{fig-childless}\textbf{Proportion of women without a
+child by age and municipality.} Each line is a municipality
+(reconstructed from the first births and the female population,
+2011-2024). Coloured lines: the municipalities with more than 20,000
+women aged 15-50 in 2024; grey lines: all other municipalities.}
+
+\end{figure}%
+
 \subsection{Municipality-level explanatory
 variables}\label{municipality-level-explanatory-variables}
 
@@ -266,9 +286,9 @@ figures below), with their definition and source.
 
 
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2733}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.6733}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.0533}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1985}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.7426}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.0588}}@{}}
 
 \caption{\label{tbl-variables}\textbf{Municipality-level variables used
 to stratify the relative excess birth by deciles} (main Figure 4 and
@@ -288,47 +308,40 @@ Reference
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-Population density (\texttt{pop\_dens\_building}) & Population density
-relative to the built-up area: population density of the total municipal
-area divided by the share of the total area covered by buildings
-(derived). &
+Population density & Population density relative to the built-up area:
+population density of the total municipal area divided by the share of
+the total area covered by buildings (derived). &
 \textsuperscript{\citeproc{ref-fso_pop_density_2024}{1}} \\
-Share of single-family houses (\texttt{prop\_individual\_houses}) &
-Share of single-family houses, 2024. &
+Share of single-family houses & Share of single-family houses, 2024. &
 \textsuperscript{\citeproc{ref-fso_pop_density_2024}{1}} \\
-Childcare service density (\texttt{rel\_empl\_mean}) & Number of
-employees of childcare establishments (STATENT, NOGA 889100; mean over
-the available years; counts below 4 set to 1.5) per woman aged 15-50 in
-the municipality (2024). Smoothed with the adjacent municipalities
-(weight 0.5 for the municipality itself, 0.5 shared equally among its
-neighbours). &
+Childcare service density & Number of employees of childcare
+establishments (STATENT, NOGA 889100; mean over the available years;
+counts below 4 set to 1.5) per woman aged 15-50 in the municipality
+(2024). Smoothed with the adjacent municipalities (weight 0.5 for the
+municipality itself, 0.5 shared equally among its neighbours). &
 \textsuperscript{\citeproc{ref-fso_statent_2023}{2}} \\
-Socio-economic position (SEP) (\texttt{sep}) & Swiss-SEP 3 neighbourhood
-index of socioeconomic position: mean, over the residents of the
-municipality, of the national decile (1 to 10) of the index of their
-neighbourhood. &
+Socio-economic position (SEP) & Swiss-SEP 3 neighbourhood index of
+socioeconomic position: mean, over the residents of the municipality, of
+the national decile (1 to 10) of the index of their neighbourhood. &
 \textsuperscript{\citeproc{ref-panczak_swiss_2023}{3}} \\
-Share of votes in favour of paternity leave extension (2020)
-(\texttt{votation\_paternity\_leave}) & Share of yes votes in the
-federal popular vote on the paternity leave extension (2020), by
-municipality (population-weighted when historical municipalities were
-merged). &
+Share of votes in favour of paternity leave extension (2020) & Share of
+yes votes in the federal popular vote on the paternity leave extension
+(2020), by municipality (population-weighted when historical
+municipalities were merged). &
 \textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
-Share of votes in favour of childcare tax deduction (2020)
-(\texttt{votation\_reduce\_childcare\_tax}) & Share of yes votes in the
-federal popular vote on the tax deduction for childcare costs (2020), by
-municipality (population-weighted when historical municipalities were
-merged). &
+Share of votes in favour of childcare tax deduction (2020) & Share of
+yes votes in the federal popular vote on the tax deduction for childcare
+costs (2020), by municipality (population-weighted when historical
+municipalities were merged). &
 \textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
 Share of votes in favour of family tax and education allowance
-initiative (2015) (\texttt{votation\_family\_tax\_education\_support}) &
-Share of yes votes in the federal popular vote on the family tax and
-education allowance initiative (2015), by municipality
-(population-weighted when historical municipalities were merged). &
+initiative (2015) & Share of yes votes in the federal popular vote on
+the family tax and education allowance initiative (2015), by
+municipality (population-weighted when historical municipalities were
+merged). &
 \textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
-Share of votes in favour of women's suffrage (1971)
-(\texttt{votation\_womens\_suffrage}) & Share of yes votes in the
-federal popular vote on women's suffrage (1971), by municipality
+Share of votes in favour of women's suffrage (1971) & Share of yes votes
+in the federal popular vote on women's suffrage (1971), by municipality
 (population-weighted when historical municipalities were merged). &
 \textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
 
@@ -788,6 +801,11 @@ deciles}\label{excess-birth-by-variable-deciles-4}
 variable deciles}}
 
 \end{figure}%
+
+\newpage{}
+
+\section*{References}\label{references}
+\addcontentsline{toc}{section}{References}
 
 \phantomsection\label{refs}
 \begin{CSLReferences}{0}{1}

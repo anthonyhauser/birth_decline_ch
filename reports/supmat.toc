@@ -1,0 +1,33 @@
+\contentsline {section}{\numberline {1}Method}{1}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Proportion of women without a child by municipality}{1}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Municipality-level explanatory variables}{2}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Correlation between the variables and the excess birth}{3}{subsection.1.3}%
+\contentsline {section}{\numberline {2}Additional figures}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Main analysis}{3}{subsection.2.1}%
+\contentsline {subsubsection}{\numberline {2.1.1}Model fit}{3}{subsubsection.2.1.1}%
+\contentsline {subsubsection}{\numberline {2.1.2}Excess birth by variable deciles}{4}{subsubsection.2.1.2}%
+\contentsline {subsubsection}{\numberline {2.1.3}Excess birth by maternal citizenship}{5}{subsubsection.2.1.3}%
+\contentsline {subsubsection}{\numberline {2.1.4}Correlation between municipality-level variables and excess birth}{6}{subsubsection.2.1.4}%
+\contentsline {subsection}{\numberline {2.2}Subgroup analysis}{6}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Swiss resident}{6}{subsubsection.2.2.1}%
+\contentsline {paragraph}{\numberline {2.2.1.1}Model fit}{6}{paragraph.2.2.1.1}%
+\contentsline {paragraph}{\numberline {2.2.1.2}Excess birth}{7}{paragraph.2.2.1.2}%
+\contentsline {paragraph}{\numberline {2.2.1.3}Excess birth by municipality}{8}{paragraph.2.2.1.3}%
+\contentsline {paragraph}{\numberline {2.2.1.4}Excess birth by variable deciles}{9}{paragraph.2.2.1.4}%
+\contentsline {subsubsection}{\numberline {2.2.2}non-Swiss resident}{10}{subsubsection.2.2.2}%
+\contentsline {paragraph}{\numberline {2.2.2.1}Model fit}{10}{paragraph.2.2.2.1}%
+\contentsline {paragraph}{\numberline {2.2.2.2}Excess birth}{11}{paragraph.2.2.2.2}%
+\contentsline {paragraph}{\numberline {2.2.2.3}Excess birth by municipality}{12}{paragraph.2.2.2.3}%
+\contentsline {paragraph}{\numberline {2.2.2.4}Excess birth by variable deciles}{13}{paragraph.2.2.2.4}%
+\contentsline {paragraph}{\numberline {2.2.2.5}Excess birth by maternal citizenship}{14}{paragraph.2.2.2.5}%
+\contentsline {subsubsection}{\numberline {2.2.3}first birth}{16}{subsubsection.2.2.3}%
+\contentsline {paragraph}{\numberline {2.2.3.1}Model fit}{16}{paragraph.2.2.3.1}%
+\contentsline {paragraph}{\numberline {2.2.3.2}Excess birth}{16}{paragraph.2.2.3.2}%
+\contentsline {paragraph}{\numberline {2.2.3.3}Excess birth by municipality}{17}{paragraph.2.2.3.3}%
+\contentsline {paragraph}{\numberline {2.2.3.4}Excess birth by variable deciles}{18}{paragraph.2.2.3.4}%
+\contentsline {subsubsection}{\numberline {2.2.4}second and higher-order births}{19}{subsubsection.2.2.4}%
+\contentsline {paragraph}{\numberline {2.2.4.1}Model fit}{19}{paragraph.2.2.4.1}%
+\contentsline {paragraph}{\numberline {2.2.4.2}Excess birth}{20}{paragraph.2.2.4.2}%
+\contentsline {paragraph}{\numberline {2.2.4.3}Excess birth by municipality}{21}{paragraph.2.2.4.3}%
+\contentsline {paragraph}{\numberline {2.2.4.4}Excess birth by variable deciles}{22}{paragraph.2.2.4.4}%
+\contentsline {section}{References}{24}{section*.28}%
