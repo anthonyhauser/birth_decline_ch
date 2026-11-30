@@ -371,11 +371,11 @@ Equivalently, $q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}$.
 
 Since $q$ is reconstructed from cross-sectional rather than longitudinal cohort data, it can take negative values in small municipalities. These values were set to zero.
 To account for migration between municipalities (approximately 6% per year), municipal estimates were shrunk towards the national estimate $q_{\mathrm{CH},a}$, calculated using the same approach:
-$$q^{*}{m,a} = 0.94,q{m,a} + 0.06,q_{\mathrm{CH},a}.$$
+$$q^{*}_{m,a} = 0.94\cdot q_{m,a} + 0.06\,q_{\mathrm{CH},a}.$$
 For age 15, we used the estimate for age 16 to avoid an empty population at risk.
 The reconstruction covers 2011–2024, as municipality-level population counts by age were only available for these years at the time of computation.
 
-The resulting proportion $q^{}_{m,a}$ was used to estimate the population at risk of a first birth by multiplying it by the corresponding municipal female population. The complementary proportion, $1-q^{}_{m,a}$, was used to estimate the population at risk of a second or higher-order birth.
+The resulting proportion $q^{*}_{m,a}$ was used to estimate the population at risk of a first birth by multiplying it by the corresponding municipal female population. The complementary proportion, $1-q^{*}_{m,a}$, was used to estimate the population at risk of a second or higher-order birth.
 
 @fig-childless shows the reconstructed proportion of women without a child by age and municipality.
 
