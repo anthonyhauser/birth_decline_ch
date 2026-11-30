@@ -5,6 +5,7 @@ csl: the-lancet.csl       # numbered references (Lancet style), superscript numb
 link-citations: true      # the number is a hyperlink to the reference list
 format:
   pdf:
+    pdf-engine: pdflatex   # use an engine that is installed (Quarto otherwise picks lualatex)
     documentclass: article
     fontsize: 11pt
     geometry: margin=2cm
