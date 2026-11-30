@@ -591,7 +591,7 @@ for (i in 1:5) {
    "",
    "```{r, echo=FALSE}",
     "#| label: fig-correlation",
-    '#| fig-cap: "**Correlation between municipality-level variables and relative excess birth (2017-2025)**. Weighted correlation, unadjusted and adjusted for population density (continuous adjustment), all municipalities. Points: posterior median; lines: 95% credible interval over the posterior draws."',
+    '#| fig-cap: "**Correlation between municipality-level variables and relative excess birth (2017-2025)**. Pearson correlation across all municipalities between each variable and the relative excess or deficit of births, weighted by the number of women aged 15-50 in each municipality, unadjusted (blue) and adjusted for population density (orange; partial correlation, continuous adjustment). The correlation was computed in each posterior draw of the excess: points are posterior medians and lines are 95% credible intervals."',
     "#| out-width: 90%",
     "",
     "f_corr = '../figure/mun_corr_density_adjusted_cri.png'",

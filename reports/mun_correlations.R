@@ -495,9 +495,7 @@ p_cri <- ggplot(cri_df, aes(r, y, colour = estimate)) +
   scale_colour_manual(values = c("Unadjusted" = "#0072B2",
                                  "Adjusted for population density" = "#D55E00"), name = NULL) +
   scale_y_continuous(breaks = seq_along(ord_cri), labels = ord_cri, name = NULL) +
-  labs(x = paste0("Weighted correlation with the relative excess of births (2017-2025)\n",
-                  "posterior median and 95% credible interval (", ncol(Y_all), " draws)"),
-       title = "Continuous adjustment for population density, all municipalities (posterior)") +
+  labs(x = "Correlation") +        # short axis title; the rest is explained in the caption (supmat.qmd)
   theme_bw() +
   theme(legend.position = "bottom")
 ggsave(paste0(fig_path, "mun_corr_density_adjusted_cri.png"), p_cri,
