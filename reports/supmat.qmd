@@ -4,16 +4,6 @@ bibliography: ../manuscript/birth_decline_ch_bib_AH.bib
 csl: the-lancet.csl       # numbered references (Lancet style), superscript numbers
 link-citations: true      # the number is a hyperlink to the reference list
 format:
-  html:
-    theme: cosmo
-    code-fold: true        # adds "Show/Hide Code" buttons
-    code-summary: "Code"   # customize button text
-    toc: true
-    toc-location: left  # place TOC on the left
-    number-sections: true  # number sections
-    toc-depth: 3      # show subsections up to 3 levels
-    self-contained: true
-    toc-fold: true     # allow collapsing/expanding sections
   pdf:
     documentclass: article
     fontsize: 11pt
@@ -26,6 +16,16 @@ format:
     linkcolor: blue
     citecolor: blue
     urlcolor: blue
+  html:
+    theme: cosmo
+    code-fold: true        # adds "Show/Hide Code" buttons
+    code-summary: "Code"   # customize button text
+    toc: true
+    toc-location: left  # place TOC on the left
+    number-sections: true  # number sections
+    toc-depth: 3      # show subsections up to 3 levels
+    self-contained: true
+    toc-fold: true     # allow collapsing/expanding sections
 execute:
   echo: false
   fig-width: 7

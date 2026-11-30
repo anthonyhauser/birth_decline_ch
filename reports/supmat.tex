@@ -1,0 +1,825 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  11pt,
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+% definitions for citeproc citations
+\NewDocumentCommand\citeproctext{}{}
+\NewDocumentCommand\citeproc{mm}{%
+  \begingroup\def\citeproctext{#2}\cite{#1}\endgroup}
+\makeatletter
+ % allow citations to break across lines
+ \let\@cite@ofmt\@firstofone
+ % avoid brackets around text for \cite:
+ \def\@biblabel#1{}
+ \def\@cite#1#2{{#1\if@tempswa , #2\fi}}
+\makeatother
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newenvironment{CSLReferences}[2] % #1 hanging-indent, #2 entry-spacing
+ {\begin{list}{}{%
+  \setlength{\itemindent}{0pt}
+  \setlength{\leftmargin}{0pt}
+  \setlength{\parsep}{0pt}
+  % turn on hanging indent if param 1 is 1
+  \ifodd #1
+   \setlength{\leftmargin}{\cslhangindent}
+   \setlength{\itemindent}{-1\cslhangindent}
+  \fi
+  % set entry spacing
+  \setlength{\itemsep}{#2\baselineskip}}}
+ {\end{list}}
+\usepackage{calc}
+\newcommand{\CSLBlock}[1]{\hfill\break\parbox[t]{\linewidth}{\strut\ignorespaces#1\strut}}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{\strut#1\strut}}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Birth decline in Switzerland: supplementary material},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={blue},
+  urlcolor={blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Birth decline in Switzerland: supplementary material}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+
+\renewcommand*\contentsname{Table of contents}
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{3}
+\tableofcontents
+}
+
+\section{Method}\label{method}
+
+\subsection{Proportion of women without a child by
+municipality}\label{proportion-of-women-without-a-child-by-municipality}
+
+The first-birth and higher-order-birth subgroup analyses need, for each
+municipality and age, the proportion of women who have not yet had a
+child, which defines the population at risk: women without a child for
+first births, and women with at least one child for second and
+higher-order births. This proportion is not observed directly, so it was
+reconstructed for each municipality from the first births (parity 1) and
+the female population, using a synthetic-cohort approach:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  For each municipality \(m\) and maternal age \(a\), we pooled the
+  years 2011-2024 and computed the probability of a first birth,
+  \(p_{m,a} = \sum_{t} B_{m,a,t} / \sum_{t} N_{m,a,t}\), where \(B\) is
+  the number of first births and \(N\) the number of women (population
+  in January).
+\item
+  The proportion of women still without a child at age \(a\) is one
+  minus the cumulated probability of a first birth before age \(a\):
+  \(q_{m,a} = 1 - \sum_{a' < a} p_{m,a'}\) (equivalently,
+  \(q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}\)).
+\item
+  Because \(q\) is built from cross-sectional data and not from a true
+  cohort, it can become negative in small municipalities. Negative
+  values were set to 0.
+\item
+  To account for women moving between municipalities (about 6\% per
+  year), the municipal value was mixed with the national value computed
+  in the same way:
+  \(q^{*}_{m,a} = 0.94\, q_{m,a} + 0.06\, q_{\mathrm{CH},a}\).
+\item
+  For age 15, we used the value of age 16, to avoid an empty at-risk
+  population at this age.
+\end{enumerate}
+
+The reconstruction covers 2011-2024: 2011 is the first year for which
+municipality-level population counts by age are available, which are
+needed together with the births, and the last year used is 2024 (2025
+was not included).
+
+The resulting proportion \(q^{*}_{m,a}\) multiplies the population of
+the municipality and age to obtain the population at risk of a first
+birth, and \(1-q^{*}_{m,a}\) the population at risk of a second or
+higher-order birth.
+
+\subsection{Municipality-level explanatory
+variables}\label{municipality-level-explanatory-variables}
+
+Table~\ref{tbl-variables} lists the municipality-level variables used to
+stratify the relative excess birth by deciles (main Figure 4 and the
+figures below), with their definition and source.
+
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2733}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.6733}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.0533}}@{}}
+
+\caption{\label{tbl-variables}\textbf{Municipality-level variables used
+to stratify the relative excess birth by deciles} (main Figure 4 and
+supplementary figures below).}
+
+\tabularnewline
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Variable
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Definition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Reference
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Population density (\texttt{pop\_dens\_building}) & Population density
+relative to the built-up area: population density of the total municipal
+area divided by the share of the total area covered by buildings
+(derived). &
+\textsuperscript{\citeproc{ref-fso_pop_density_2024}{1}} \\
+Share of single-family houses (\texttt{prop\_individual\_houses}) &
+Share of single-family houses, 2024. &
+\textsuperscript{\citeproc{ref-fso_pop_density_2024}{1}} \\
+Childcare service density (\texttt{rel\_empl\_mean}) & Number of
+employees of childcare establishments (STATENT, NOGA 889100; mean over
+the available years; counts below 4 set to 1.5) per woman aged 15-50 in
+the municipality (2024). Smoothed with the adjacent municipalities
+(weight 0.5 for the municipality itself, 0.5 shared equally among its
+neighbours). &
+\textsuperscript{\citeproc{ref-fso_statent_2023}{2}} \\
+Socio-economic position (SEP) (\texttt{sep}) & Swiss-SEP 3 neighbourhood
+index of socioeconomic position: mean, over the residents of the
+municipality, of the national decile (1 to 10) of the index of their
+neighbourhood. &
+\textsuperscript{\citeproc{ref-panczak_swiss_2023}{3}} \\
+Share of votes in favour of paternity leave extension (2020)
+(\texttt{votation\_paternity\_leave}) & Share of yes votes in the
+federal popular vote on the paternity leave extension (2020), by
+municipality (population-weighted when historical municipalities were
+merged). &
+\textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
+Share of votes in favour of childcare tax deduction (2020)
+(\texttt{votation\_reduce\_childcare\_tax}) & Share of yes votes in the
+federal popular vote on the tax deduction for childcare costs (2020), by
+municipality (population-weighted when historical municipalities were
+merged). &
+\textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
+Share of votes in favour of family tax and education allowance
+initiative (2015) (\texttt{votation\_family\_tax\_education\_support}) &
+Share of yes votes in the federal popular vote on the family tax and
+education allowance initiative (2015), by municipality
+(population-weighted when historical municipalities were merged). &
+\textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
+Share of votes in favour of women's suffrage (1971)
+(\texttt{votation\_womens\_suffrage}) & Share of yes votes in the
+federal popular vote on women's suffrage (1971), by municipality
+(population-weighted when historical municipalities were merged). &
+\textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
+
+\end{longtable}
+
+\subsection{Correlation between the variables and the excess
+birth}\label{correlation-between-the-variables-and-the-excess-birth}
+
+For each municipality, the relative excess birth between 2017 and 2025
+is the sum of the excess births divided by the sum of the expected
+births over the period, computed in each posterior draw. For each
+municipality-level variable, we computed the Pearson correlation with
+the relative excess birth across municipalities, weighted by the number
+of women aged 15-50 in the municipality, so that each municipality
+counts proportionally to its population and the more precisely estimated
+large municipalities dominate. To assess the role of population density,
+we also computed the partial correlation, i.e.~the correlation after
+removing, for both the variable and the excess, the part explained by
+population density (weighted linear regression), and compared it with
+the unadjusted correlation. The correlation (and the partial
+correlation) was computed in each posterior draw of the excess birth; we
+report the median and the 95\% credible interval (95\% CrI) over the
+draws. As sensitivity analyses, correlations were also computed without
+the 10\% smallest municipalities, without the 10 biggest municipalities,
+and without population weights.
+
+\section{Additional figures}\label{additional-figures}
+
+\subsection{Main analysis}\label{main-analysis}
+
+\subsubsection{Model fit}\label{model-fit}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1b_1-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1b_1}\textbf{Model fit}. Effect of month on the
+probability of having a child.}
+
+\end{figure}%
+
+\subsubsection{Excess birth by variable
+deciles}\label{excess-birth-by-variable-deciles}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot4_1-1.pdf}}
+
+}
+
+\caption{\label{fig-plot4_1}\textbf{Relative excess birth stratified by
+variable deciles}}
+
+\end{figure}%
+
+\subsubsection{Excess birth by maternal
+citizenship}\label{excess-birth-by-maternal-citizenship}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot5_1-1.pdf}}
+
+}
+
+\caption{\label{fig-plot5_1}\textbf{Excess birth by maternal
+citizenship}: A. Relative excess birth by citizenship aggregated by
+region of the world in 2011-2024. B. Relative excess birth by
+citizenship over years.}
+
+\end{figure}%
+
+\subsubsection{Correlation between municipality-level variables and
+excess
+birth}\label{correlation-between-municipality-level-variables-and-excess-birth}
+
+\begin{figure}[H]
+
+\centering{
+
+\includegraphics[width=0.9\linewidth,height=\textheight,keepaspectratio]{../figure/mun_corr_density_adjusted_cri.png}
+
+}
+
+\caption{\label{fig-correlation}\textbf{Correlation between
+municipality-level variables and relative excess birth (2017-2025)}.
+Weighted correlation, unadjusted and adjusted for population density
+(continuous adjustment), all municipalities. Points: posterior median;
+lines: 95\% credible interval over the posterior draws.}
+
+\end{figure}%
+
+\subsection{Subgroup analysis}\label{subgroup-analysis}
+
+\subsubsection{Swiss resident}\label{swiss-resident}
+
+\paragraph{Model fit}\label{model-fit-1}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1_2-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1_2}\textbf{Model fit}. A. Monthly number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Fertility curve. Probability of
+having a child (by month) according to maternal age for different
+calendar years (2000, 2010 and 2024). C. Age of fertility peak according
+to calendar year.}
+
+\end{figure}%
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1b_2-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1b_2}\textbf{Model fit}. Effect of month on the
+probability of having a child.}
+
+\end{figure}%
+
+\paragraph{Excess birth}\label{excess-birth}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot2_2-1.pdf}}
+
+}
+
+\caption{\label{fig-plot2_2}\textbf{Excess birth}. A. Annual number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Relative excess birth by year from
+2000 to 2024. C. Relative excess birth by month between 2020 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by
+municipality}\label{excess-birth-by-municipality}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot3_2-1.pdf}}
+
+}
+
+\caption{\label{fig-plot3_2}\textbf{Excess birth by municipality}.
+Relative excess birth by municipality between 2017 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by variable
+deciles}\label{excess-birth-by-variable-deciles-1}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot4_2-1.pdf}}
+
+}
+
+\caption{\label{fig-plot4_2}\textbf{Relative excess birth stratified by
+variable deciles}}
+
+\end{figure}%
+
+\subsubsection{non-Swiss resident}\label{non-swiss-resident}
+
+\paragraph{Model fit}\label{model-fit-2}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1_3-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1_3}\textbf{Model fit}. A. Monthly number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Fertility curve. Probability of
+having a child (by month) according to maternal age for different
+calendar years (2000, 2010 and 2024). C. Age of fertility peak according
+to calendar year.}
+
+\end{figure}%
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1b_3-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1b_3}\textbf{Model fit}. Effect of month on the
+probability of having a child.}
+
+\end{figure}%
+
+\paragraph{Excess birth}\label{excess-birth-1}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot2_3-1.pdf}}
+
+}
+
+\caption{\label{fig-plot2_3}\textbf{Excess birth}. A. Annual number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Relative excess birth by year from
+2000 to 2024. C. Relative excess birth by month between 2020 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by
+municipality}\label{excess-birth-by-municipality-1}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot3_3-1.pdf}}
+
+}
+
+\caption{\label{fig-plot3_3}\textbf{Excess birth by municipality}.
+Relative excess birth by municipality between 2017 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by variable
+deciles}\label{excess-birth-by-variable-deciles-2}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot4_3-1.pdf}}
+
+}
+
+\caption{\label{fig-plot4_3}\textbf{Relative excess birth stratified by
+variable deciles}}
+
+\end{figure}%
+
+\paragraph{Excess birth by maternal
+citizenship}\label{excess-birth-by-maternal-citizenship-1}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot5_3-1.pdf}}
+
+}
+
+\caption{\label{fig-plot5_3}\textbf{Excess birth by maternal
+citizenship}: A. Relative excess birth by citizenship aggregated by
+region of the world in 2011-2024. B. Relative excess birth by
+citizenship over years.}
+
+\end{figure}%
+
+\subsubsection{first birth}\label{first-birth}
+
+\paragraph{Model fit}\label{model-fit-3}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1_4-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1_4}\textbf{Model fit}. A. Monthly number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Fertility curve. Probability of
+having a child (by month) according to maternal age for different
+calendar years (2000, 2010 and 2024). C. Age of fertility peak according
+to calendar year.}
+
+\end{figure}%
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1b_4-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1b_4}\textbf{Model fit}. Effect of month on the
+probability of having a child.}
+
+\end{figure}%
+
+\paragraph{Excess birth}\label{excess-birth-2}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot2_4-1.pdf}}
+
+}
+
+\caption{\label{fig-plot2_4}\textbf{Excess birth}. A. Annual number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Relative excess birth by year from
+2000 to 2024. C. Relative excess birth by month between 2020 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by
+municipality}\label{excess-birth-by-municipality-2}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot3_4-1.pdf}}
+
+}
+
+\caption{\label{fig-plot3_4}\textbf{Excess birth by municipality}.
+Relative excess birth by municipality between 2017 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by variable
+deciles}\label{excess-birth-by-variable-deciles-3}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot4_4-1.pdf}}
+
+}
+
+\caption{\label{fig-plot4_4}\textbf{Relative excess birth stratified by
+variable deciles}}
+
+\end{figure}%
+
+\subsubsection{second and higher-order
+births}\label{second-and-higher-order-births}
+
+\paragraph{Model fit}\label{model-fit-4}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1_5-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1_5}\textbf{Model fit}. A. Monthly number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Fertility curve. Probability of
+having a child (by month) according to maternal age for different
+calendar years (2000, 2010 and 2024). C. Age of fertility peak according
+to calendar year.}
+
+\end{figure}%
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot1b_5-1.pdf}}
+
+}
+
+\caption{\label{fig-plot1b_5}\textbf{Model fit}. Effect of month on the
+probability of having a child.}
+
+\end{figure}%
+
+\paragraph{Excess birth}\label{excess-birth-3}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot2_5-1.pdf}}
+
+}
+
+\caption{\label{fig-plot2_5}\textbf{Excess birth}. A. Annual number of
+births, as observed (red points) and expected (black lines corresponding
+to the mean posterior and gray area to the 95\% credibility interval
+(95\% CrI)), from 2000 to 2024. B. Relative excess birth by year from
+2000 to 2024. C. Relative excess birth by month between 2020 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by
+municipality}\label{excess-birth-by-municipality-3}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot3_5-1.pdf}}
+
+}
+
+\caption{\label{fig-plot3_5}\textbf{Excess birth by municipality}.
+Relative excess birth by municipality between 2017 and 2024.}
+
+\end{figure}%
+
+\paragraph{Excess birth by variable
+deciles}\label{excess-birth-by-variable-deciles-4}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-plot4_5-1.pdf}}
+
+}
+
+\caption{\label{fig-plot4_5}\textbf{Relative excess birth stratified by
+variable deciles}}
+
+\end{figure}%
+
+\phantomsection\label{refs}
+\begin{CSLReferences}{0}{1}
+\bibitem[\citeproctext]{ref-fso_pop_density_2024}
+\CSLLeftMargin{1 }%
+\CSLRightInline{Federal Statistical Office (FSO). Population density
+(productive area) \textbar{} map. 2024.
+\url{https://www.bfs.admin.ch/bfs/fr/home/statistiques/catalogues-banques-donnees.assetdetail.36074341.html}.}
+
+\bibitem[\citeproctext]{ref-fso_statent_2023}
+\CSLLeftMargin{2 }%
+\CSLRightInline{Federal Statistical Office (FSO). Structural business
+statistics ({STATENT}) 2023: Establishments, employment, and full-time
+equivalents by municipality and economic branch ({NOGA} 889100). 2025.
+\url{https://www.bfs.admin.ch/}.}
+
+\bibitem[\citeproctext]{ref-panczak_swiss_2023}
+\CSLLeftMargin{3 }%
+\CSLRightInline{Panczak R, Berlin C, Voorpostel M, Zwahlen M, Egger M.
+\href{https://doi.org/10.57187/smw.2023.40028}{The {Swiss} neighbourhood
+index of socioeconomic position: Update and re-validation}. \emph{Swiss
+Medical Weekly} 2023; \textbf{153}: 40028.}
+
+\bibitem[\citeproctext]{ref-fso_votations_2026}
+\CSLLeftMargin{4 }%
+\CSLRightInline{Federal Statistical Office (FSO). Popular votes (results
+at municipal level since 1960). 2026.
+\url{https://www.pxweb.bfs.admin.ch/pxweb/fr/px-x-1703030000_101/-/px-x-1703030000_101.px/}.}
+
+\end{CSLReferences}
+
+
+
+
+\end{document}
