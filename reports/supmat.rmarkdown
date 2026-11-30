@@ -1,0 +1,634 @@
+---
+title: "Birth decline in Switzerland: supplementary material"
+bibliography: ../manuscript/birth_decline_ch_bib_AH.bib
+csl: the-lancet.csl       # numbered references (Lancet style), superscript numbers
+link-citations: true      # the number is a hyperlink to the reference list
+format:
+  pdf:
+    pdf-engine: pdflatex   # use an engine that is installed (Quarto otherwise picks lualatex)
+    latex-auto-install: false
+    documentclass: article
+    fontsize: 10pt          # body text 10 pt
+    geometry: margin=2cm
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    fig-pos: "H"
+    include-in-header:
+      text: |
+        \usepackage[font=small]{caption}   % captions: \small = 9 pt in a 10 pt document
+        \renewcommand{\thesection}{S\arabic{section}}   % sections: S1, S1.1, ...
+        \renewcommand{\thefigure}{S\arabic{figure}}     % figures: Figure S1, ...
+        \renewcommand{\thetable}{S\arabic{table}}       % tables: Table S1, ...
+        \usepackage{colortbl}
+        \rowcolors{2}{gray!12}{white}                    % tables: light grey on every other line (header row excluded)
+    colorlinks: true
+    linkcolor: blue
+    citecolor: blue
+    urlcolor: blue
+  html:
+    theme: cosmo
+    include-in-header:
+      text: |
+        <style> table { font-size: 9pt; } table tbody tr:nth-child(even) { background-color: #f0f0f0; } </style>
+    code-fold: true        # adds "Show/Hide Code" buttons
+    code-summary: "Code"   # customize button text
+    toc: true
+    toc-location: left  # place TOC on the left
+    number-sections: true  # number sections
+    toc-depth: 3      # show subsections up to 3 levels
+    self-contained: true
+    toc-fold: true     # allow collapsing/expanding sections
+execute:
+  echo: false
+  fig-width: 7
+  fig-height: 5
+  warning: false
+  message: true
+  comment: ""
+params:
+  save.date: "20260309"
+  save.date2: "20260320"
+  seed_id: 1
+  res_path: "results/"
+  ntile_year_suffix: ""
+  last_year: 2024
+---
+
+```{r, include=FALSE}
+source("../R/000_setup.R")
+
+save.date         = params$save.date
+save.date2        = params$save.date2
+seed_id           = params$seed_id
+res_path          = params$res_path
+ntile_year_suffix = params$ntile_year_suffix
+last_year         = params$last_year
+
+subgroup_names = c("Main analysis", "Subgroup analysis: Swiss resident","Subgroup analysis: non-Swiss resident","Subgroup analysis: first birth","Subgroup analysis: second and higher-order births")
+
+make_mod_name = function(filter_ctz, filter_parity, last_year){
+  mod_name = "mod8"
+  mod_name = paste0(mod_name, ifelse(length(filter_ctz)==2, "", paste0("_", filter_ctz)))
+  mod_name = if_else(filter_parity=="all", mod_name, paste0(mod_name, "_", filter_parity))
+  mod_name = if_else(last_year!=2025, mod_name, paste0(mod_name, "_", last_year))
+  mod_name
+}
+
+# configs in display order: main, swiss, non-swiss, first, second
+mod_df = data.frame(
+  ctz_name      = c("",        "swiss", "non-swiss", "",       ""),
+  filter_parity = c("all",     "all",   "all",       "first",  "second"),
+  stringsAsFactors = FALSE
+)
+mod_df$mod_name  = mapply(function(ctz, par) make_mod_name(if(ctz=="") c("swiss","non-swiss") else ctz, par, last_year),
+                          mod_df$ctz_name, mod_df$filter_parity)
+mod_df$save.date = ifelse(mod_df$filter_parity != "all", save.date2, save.date)
+mod_df$seed_id   = seed_id
+
+gamma_month_df_list = list()
+birth_prob_by_age_df_list = list()
+gp_rel_df_list = list()
+excess_birth_year_df_list = list()
+excess_birth_year_month_df_list = list()
+excess_birth_adj2_mun_df_list = list()
+excess_birth_year_adj2_mun_df_list = list()
+excess_by_ntiles_df_list = list()
+for(i in 1:5){
+  gamma_month_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_gammamonth.RDS"))
+  birth_prob_by_age_df_list[[i]] =  readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_birthprob.RDS"))
+  gp_rel_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_gp_rel.RDS"))
+
+  excess_birth_year_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_","excess_birth_year_df",".RDS"))
+  excess_birth_year_month_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_","excess_birth_year_month_df",".RDS"))
+
+  excess_birth_adj2_mun_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],ifelse(i %in% c(4,5),"_childless",""),
+                                                "_seedid",mod_df$seed_id[i],
+                                                "_","excess_birth_adj2_mun_df",".RDS"))
+  excess_birth_year_adj2_mun_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],ifelse(i %in% c(4,5),"_childless",""),
+                                                     "_seedid",mod_df$seed_id[i],
+                                                     "_","excess_birth_year_adj2_mun_df",".RDS"))
+
+  excess_by_ntiles_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],ntile_year_suffix,"_","excess_birth_ntiles_df",".RDS"))
+}
+
+#excess by ctz region, only for main analysis and analysis filter on non-swiss
+excess_birth_ctzreg_df_list = list()
+excess_birth_year_ctzreg_df_list = list()
+for(i in c(1,3)){
+  excess_birth_ctzreg_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_","excess_birth_ctzreg_df",".RDS"))
+  excess_birth_year_ctzreg_df_list[[i]] = readRDS(paste0(code_root_path,res_path,mod_df$save.date[i],"_",mod_df$mod_name[i],"_seedid",mod_df$seed_id[i],"_","excess_birth_year_ctzreg_df",".RDS"))
+}
+
+
+#population (women 15-50) by country
+pop_detctz_df = readRDS(paste0(code_root_path,"savepoint/","pop_detctz_country_df.RDS"))
+
+```
+
+```{r, include=FALSE}
+fig1_txt = 'p1 = excess_birth_year_month_df %>% 
+  ggplot(aes(x=date))+
+  geom_ribbon(aes(ymin=n_exp_lwb, ymax=n_exp_upb),alpha=0.2)+
+  geom_line(aes(y=n_exp_mean)) +
+  geom_point(aes(y=n_birth), alpha=0.6,col="darkred")+
+  scale_x_date(name="", expand = c(0.01, 0.01))+
+  scale_y_continuous(name="Monthly births")
+
+#fertility
+p2 = birth_prob_by_age_df %>% 
+    filter(year %in% c(2000,2010,last_year)) %>%
+    ggplot(aes(x=mother_age,y=est,ymin=lwb,ymax=upb))+
+    geom_ribbon(aes(fill=factor(year)),alpha=0.2)+
+    geom_line(aes(col=factor(year)))+
+    scale_x_continuous(name="Maternal age")+
+    scale_y_continuous(name="Probability of having a child\n(by month)",labels = scales::percent)+
+    scale_color_discrete(name="Calendar year")+
+    scale_fill_discrete(name="Calendar year")
+
+
+#calculate peak age
+ref_year = min(birth_prob_by_age_df$year)
+df <- birth_prob_by_age_df %>% filter(year==ref_year) %>%  arrange(mother_age)
+idx <- which.max(df$est)
+y1 <- df$est[idx - 1]
+y2 <- df$est[idx]
+y3 <- df$est[idx + 1]
+x0 <- df$mother_age[idx]
+delta <- (y1 - y3) / (2 * (y1 - 2 * y2 + y3))
+peak_age <- x0 + delta
+
+p3 = gp_rel_df %>% 
+  dplyr::mutate(est = est + peak_age,
+                lwb = lwb + peak_age,
+                upb = upb + peak_age) %>% 
+  ggplot(aes(x=year,y=est,ymin=lwb,ymax=upb))+
+  geom_ribbon(fill="black",alpha=0.2)+
+  geom_line(col="black")+
+  scale_y_continuous(name="Age of fertility peak")+
+  scale_x_continuous(name="Calendar year")
+
+cowplot::plot_grid(p1,
+                   cowplot::plot_grid(p2,p3,rel_widths = c(1.4,1),ncol=2,labels = c("B.","C.")),
+                   rel_heights = c(1,1),labels = c("A.",""),
+                   nrow = 2)'
+
+
+fig1b_txt = 'gamma_month_df = gamma_month_df %>% 
+  dplyr::mutate(month_abb = factor(month_id, levels = 1:12, labels = month.abb)) 
+  gamma_month_df %>% 
+  ggplot(aes(x = month_id,
+  y = est,ymin = lwb,ymax = upb)) +
+  geom_ribbon(fill = "blue", alpha = 0.2) +
+  geom_line(col = "blue", group = 1) +
+  scale_x_continuous(name="Month",breaks=1:12,labels=gamma_month_df$month_abb)+
+  scale_y_continuous(name = "Relative effect on birth (vs January)",labels=scales::percent)'
+
+fig2_txt = '
+#national, year
+plot_df1 = excess_birth_year_df %>% 
+  pivot_longer(cols = c(n_exp_mean, n_exp_lwb, n_exp_upb,
+             n_exc_mean, n_exc_lwb, n_exc_upb,
+             rel_exc_mean, rel_exc_lwb, rel_exc_upb),
+    names_to = c("var", "stat"),
+    names_pattern = "(.*)_(mean|lwb|upb)",
+    values_to = "value" ) %>% 
+  pivot_wider(names_from = "stat",values_from = "value") %>% 
+  dplyr::mutate(var = factor(var,levels=c("n_exp","n_exc","rel_exc"),labels=c("Expected birth","Excess birth","Relative excess")))
+
+p1 = plot_df1 %>% 
+  filter(var %in% c("Expected birth")) %>% 
+  ggplot(aes(x = year)) +
+  geom_ribbon(aes(ymin = lwb,ymax=upb),alpha = 0.2) +
+  geom_line(aes(y = mean)) +
+  geom_point(aes(y=n_birth),col="darkred" ) +
+  scale_x_continuous(name="Year")+
+  scale_y_continuous(name="Annual birth")
+
+p2 = plot_df1 %>% 
+  filter(var %in% c("Relative excess")) %>% 
+  ggplot(aes(x = year)) +
+  geom_ribbon(aes(ymin = lwb,ymax=upb),alpha = 0.2) +
+  geom_line(aes(y = mean))+
+  geom_hline( aes(yintercept = 0),    linetype = 2) +
+  scale_x_continuous(name="Year")+
+  scale_y_continuous(name="Relative excess birth",labels=scales::percent)
+
+#national, year, month
+plot_df2 = excess_birth_year_month_df %>% 
+  pivot_longer(cols = c(n_exp_mean, n_exp_lwb, n_exp_upb,
+                        n_exc_mean, n_exc_lwb, n_exc_upb,
+                        rel_exc_mean, rel_exc_lwb, rel_exc_upb),
+               names_to = c("var", "stat"),
+               names_pattern = "(.*)_(mean|lwb|upb)",
+               values_to = "value" ) %>% 
+  pivot_wider(names_from = "stat",values_from = "value") %>% 
+  dplyr::mutate(var = factor(var,levels=c("n_exp","n_exc","rel_exc"),labels=c("Expected birth","Excess birth","Relative excess")))
+p3 = plot_df2 %>% 
+  filter(year>=2020, var=="Relative excess") %>% 
+    ggplot(aes(x = date)) +
+  geom_ribbon(aes(ymin = lwb,ymax=upb),alpha = 0.2) +
+  geom_line(aes(y = mean))+
+  geom_hline( aes(yintercept = 0),    linetype = 2) +
+  scale_x_date(name="")+
+  scale_y_continuous(name="Relative excess birth",labels=scales::percent)
+cowplot::plot_grid(p1,
+                                      p2,
+                                      p3,
+                                      nrow=3,labels=c("A.","B.","C."))'
+
+fig3_txt = 'excess_birth_adj2_mun_df %>% 
+  left_join(new_mun_sf %>% dplyr::mutate(mun_id=as.numeric(mun_id)), by = c("mun_id")) %>% 
+  st_as_sf() %>%
+  ggplot() +
+  geom_sf(aes(fill = rel_exc_mean), color = NA) +
+  geom_sf(data = regions_sf %>% mutate(dist_id = as.numeric(dist_id)), 
+          fill = NA, color = "black", size = 0.3) +
+  geom_sf(data = lake_sf, fill = "lightblue", color = NA, alpha = 0.5) +
+  scale_fill_gradient2(
+    name = "Relative excess birth",
+    low = "red",
+    mid = "lightyellow",
+    high = "green",
+    midpoint = 0,
+    breaks = seq(-1, 1, by = 0.2),             # ticks over the whole range of the data (e.g. +-40% if present)
+    labels = scales::percent_format(accuracy = 1),
+    #limits = c(-0.4, 0.4)
+  ) +
+  theme_void() +                                  # supprime axes x/y, ticks, grille
+  theme(
+    legend.position      = c(0.05, 0.95),         # haut-gauche (coord. relatives 0–1)
+    legend.justification = c(0, 1),               # ancre le coin haut-gauche de la légende
+    legend.direction     = "vertical"
+  )'
+
+# variables kept for the decile figures and the table: the explanatory variables of explanatory_var_df
+# without the density / land-use indicators that are highly correlated with pop_dens_building
+selected_vars = c("pop_dens_building", "prop_individual_houses", "rel_empl_mean", "sep",
+                  "votation_paternity_leave", "votation_reduce_childcare_tax",
+                  "votation_family_tax_education_support", "votation_womens_suffrage")
+
+fig4_txt ='
+childless_plot = ifelse(length(unique(excess_by_ntiles_df$childless))==2,TRUE,FALSE)
+excess_by_ntiles_df %>% 
+  left_join(explanatory_var_df %>% 
+              dplyr::mutate(explanatory_var = paste0(explanatory_var,"_ntile")),by="explanatory_var") %>% 
+  filter(!is.na(explanatory_var2), explanatory_var %in% paste0(selected_vars,"_ntile"), childless==childless_plot) %>% 
+  dplyr::mutate(explanatory_var2 = factor(explanatory_var2, levels = explanatory_var_df$explanatory_var2[explanatory_var_df$explanatory_var %in% selected_vars])) %>% 
+  ggplot(aes(x = ntile, y = rel_exc_mean, ymin = rel_exc_lwb, ymax = rel_exc_upb))+
+  geom_ribbon(alpha = 0.2) +
+  geom_line() +
+  geom_point() +
+  geom_hline(aes(yintercept = 0), linetype = 2)+
+  scale_x_continuous(name="Population decile",breaks=c(1:10))+
+  scale_y_continuous(name="Relative excess birth",labels = scales::percent)+
+  facet_wrap(explanatory_var2~.,ncol=2)'
+
+fig5_txt = '
+rel_pop_detctz_df = pop_detctz_df %>% 
+  left_join(ctz_map,by="ctz_name") %>% 
+  group_by(ctz_region,year) %>% 
+  dplyr::summarise(n=sum(n),.groups="drop_last") %>% 
+  dplyr::summarise(n=mean(n),.groups="drop") %>% 
+  dplyr::mutate(p=n/sum(n))
+region_levels <- excess_birth_year_ctzreg_df %>%
+  left_join(rel_pop_detctz_df, by="ctz_region") %>%
+  distinct(ctz_region, p) %>%
+  arrange(-p) %>%
+  mutate(ctz_region2 = paste0(ctz_region, " (", round(p*100, 1), "%)")) %>%
+  pull(ctz_region2)
+
+n=15
+cols <- scales::hue_pal()(n)
+eu_colors <- cols[c(1,3,5)] #scales::seq_gradient_pal("darkblue", "#ABD9E9")(seq(0,1,length.out=3))
+rest_colors <- cols[c(7,8,9,10,14,15)]# scales::seq_gradient_pal("#D7191C", "#FDAE61")(seq(0,1,length.out=6))
+
+world_reg_name = c("Switzerland", "Western Europe", "Eastern Europe",
+                   "South America", "North America", "Central America",
+                   "Africa", "Asia", "Oceania")
+
+rel_pop_detctz_df <- rel_pop_detctz_df %>%
+  mutate(ctz_region2 = paste0(ctz_region, " (", round(p*100, 1), "%)"),
+         ctz_region2 = factor(ctz_region2, levels = region_levels)) %>%
+  #sort so that colors are in right orders
+  mutate(ctz_region = factor(ctz_region, levels = world_reg_name),
+         ctz_region3 = gsub(" ", "\n", ctz_region),
+         ctz_region4 = gsub(" ", "\n", ctz_region2)) %>% 
+  arrange(ctz_region)
+rel_pop_detctz_df$fill_col = c(eu_colors,rest_colors)
+
+p4 = excess_birth_ctzreg_df %>%
+  left_join(rel_pop_detctz_df,by="ctz_region") %>% 
+  dplyr::mutate(ctz_region4 = factor(ctz_region4, levels = rel_pop_detctz_df$ctz_region4)) %>% 
+  ggplot(aes(x=ctz_region4,y=rel_exc_mean,ymin=rel_exc_lwb,ymax=rel_exc_upb,col=ctz_region4))+
+  geom_hline(yintercept = 0, lty=2)+
+  geom_pointrange()+
+  scale_x_discrete(name="")+
+  scale_y_continuous(name = "Relative excess birth",breaks=c(-0.2,0,0.2,0.4,0.6,0.8,1),labels = scales::percent)+
+  scale_color_manual( name = "Region",
+                      values = rel_pop_detctz_df$fill_col,
+                      breaks = rel_pop_detctz_df$ctz_region4) +
+  theme(legend.position = "none")
+p5 = excess_birth_year_ctzreg_df %>%
+  left_join(rel_pop_detctz_df, by="ctz_region") %>% 
+  dplyr::mutate(ctz_region = factor(ctz_region, levels = rel_pop_detctz_df$ctz_region)) %>% 
+  ggplot(aes(x=year, y=rel_exc_mean, ymin=rel_exc_lwb, ymax=rel_exc_upb)) +
+  geom_ribbon(aes(fill=ctz_region), alpha=0.1) +
+  geom_line(aes(col=ctz_region)) +
+  facet_wrap(ctz_region~.,nrow=3) +
+  geom_hline(yintercept = 0, lty=2) +
+  scale_y_continuous(name = "Relative excess birth",breaks=c(-0.2,0,0.2,0.4,0.6,0.8,1),labels = scales::percent)+
+  scale_x_continuous(name="",breaks=c(2011,2015,2020,last_year))+
+  scale_color_manual( name = "",
+                      values = rel_pop_detctz_df$fill_col,
+                      breaks = rel_pop_detctz_df$ctz_region)+
+  scale_fill_manual( name = "",
+                     values = rel_pop_detctz_df$fill_col,
+                     breaks = rel_pop_detctz_df$ctz_region)+
+  theme(legend.position = "bottom",
+        legend.box.margin = margin(t = -18))
+
+cowplot::plot_grid(p4,
+                   p5+theme(legend.position = "none"),
+                   get_legend2(p5),
+                   nrow=3,labels=c("A.","B.",""),rel_heights = c(1,2,0.2))'
+
+```
+
+# Method
+
+## Proportion of women without a child by municipality
+
+The first-birth and higher-order-birth subgroup analyses require, for each municipality and age, the proportion of women who have not yet had a child. This defines the population at risk: childless women for first births and women with at least one child for second and higher-order births. As this proportion is not directly observed, it was reconstructed at the municipal level using first births (parity 1) and female population counts, following a synthetic-cohort approach:
+
+For each municipality $m$ and maternal age $a$, we pooled data from 2011 to 2024 and calculated the probability of a first birth:
+$$p_{m,a} = \frac{\sum_t B_{m,a,t}}{\sum_t N_{m,a,t}},$$
+where $B$ denotes the number of first births and $N$ the number of women.
+
+The proportion of women who remain childless at age $a$ could then be calculated as
+$$q_{m,a} = 1 - \sum_{a'<a} p_{m,a'}.$$
+Equivalently, $q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}$.
+
+Since $q$ is reconstructed from cross-sectional rather than longitudinal cohort data, it can take negative values in small municipalities. These values were set to zero.
+To account for migration between municipalities (approximately 6% per year), municipal estimates were shrunk towards the national estimate $q_{\mathrm{CH},a}$, calculated using the same approach:
+$$q^{*}_{m,a} = 0.94\cdot q_{m,a} + 0.06\,q_{\mathrm{CH},a}.$$
+For age 15, we used the estimate for age 16 to avoid an empty population at risk.
+The reconstruction covers 2011–2024, as municipality-level population counts by age were only available for these years at the time of computation.
+
+The resulting proportion $q^{*}_{m,a}$ was used to estimate the population at risk of a first birth by multiplying it by the corresponding municipal female population. The complementary proportion, $1-q^{*}_{m,a}$, was used to estimate the population at risk of a second or higher-order birth.
+
+@fig-childless shows the reconstructed proportion of women without a child by age and municipality.
+
+```{r, echo=FALSE}
+#| label: fig-childless
+#| fig-cap: "**Proportion of women without a child by age and municipality.** Each line is a municipality (reconstructed from the first births and the female population, 2011-2024). Coloured lines: the municipalities with more than 20,000 women aged 15-50 in 2024; grey lines: all other municipalities."
+#| fig-width: 8
+#| fig-height: 4
+p_childless_file = paste0(code_root_path, "savepoint/p_childless_df.RDS")
+if(file.exists(p_childless_file)){
+  p_childless_df = readRDS(p_childless_file)
+  p_childless_df %>% 
+    ggplot(aes(x = age, y = p_childless_pos2, group = mun_name)) +
+    geom_line(data = ~ filter(.x, n_pop_2024 <= 20000), colour = "lightgray", alpha = 0.1) +
+    geom_line(data = ~ filter(.x, n_pop_2024 > 20000) %>% 
+                dplyr::mutate(mun_label = dplyr::recode(mun_name, "Z\u00fcrich" = "Zurich", "Gen\u00e8ve" = "Geneva", "Luzern" = "Lucerne")),
+              aes(colour = mun_label)) +   # English names in the legend
+    scale_x_continuous(name = "Age") +
+    scale_y_continuous(name = "Proportion of women without a child", labels = scales::percent) +
+    labs(colour = "Municipality") +
+    theme_bw()
+}else{
+  cat("File savepoint/p_childless_df.RDS not found.")
+}
+```
+
+## Municipality-level explanatory variables
+
+@tbl-variables lists the municipality-level variables used to stratify the relative excess birth by deciles (Figure 4 in main text and the figures below), with their definition and source.
+
+```{=latex}
+\begingroup\small   % table text 9 pt (body text is 10 pt)
+```
+
+```{r, echo=FALSE}
+#| label: tbl-variables
+#| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (Figure 4 in main text and supplementary figures below)."
+#| tbl-colwidths: [31, 54, 15]    # relative widths of Variable / Definition / Reference
+# one row per selected variable (see selected_vars above), same order and titles as in the figures
+variable_definition = c(
+  pop_dens_building = "Population density relative to the built-up area: population density of the total municipal area divided by the share of the total area covered by buildings (derived).",
+  pop_dens = "Resident population per km2 of productive area, 2024.",
+  pop_dens_tot = "Resident population per km2 of total municipal area, 2024.",
+  prop_infrastructure = "Share (%) of housing and infrastructure areas in the total municipal area (land-use statistics 2013/18).",
+  prop_building = "Share (%) of building areas in the total municipal area (land-use statistics 2013/18).",
+  prop_individual_houses = "Share of single-family houses, 2024.",
+  rel_empl_mean = "Number of employees of childcare establishments (STATENT, NOGA 889100; mean over the available years; counts below 4 set to 1.5) per woman aged 15-50 in the municipality (2024). Smoothed with the adjacent municipalities (weight 0.5 for the municipality itself, 0.5 shared equally among its neighbours).",
+  sep = "Swiss-SEP 3 neighbourhood index of socioeconomic position: mean, over the residents of the municipality, of the national decile (1 to 10) of the index of their neighbourhood.",
+  votation_paternity_leave = "Share of yes votes in the federal popular vote on the paternity leave extension (2020), by municipality (population-weighted when historical municipalities were merged).",
+  votation_reduce_childcare_tax = "Share of yes votes in the federal popular vote on the tax deduction for childcare costs (2020), by municipality (population-weighted when historical municipalities were merged).",
+  votation_family_tax_education_support = "Share of yes votes in the federal popular vote on the family tax and education allowance initiative (2015), by municipality (population-weighted when historical municipalities were merged).",
+  votation_womens_suffrage = "Share of yes votes in the federal popular vote on women's suffrage (1971), by municipality (population-weighted when historical municipalities were merged)."
+)
+# bib keys of manuscript/birth_decline_ch_bib_AH.bib (same as in the Methods text)
+variable_reference = c(
+  pop_dens_building = "fso_pop_density_2024", pop_dens = "fso_pop_density_2024",
+  pop_dens_tot = "fso_pop_density_2024", prop_infrastructure = "fso_pop_density_2024",
+  prop_building = "fso_pop_density_2024", prop_individual_houses = "fso_pop_density_2024",
+  rel_empl_mean = "fso_statent_2023",
+  sep = "panczak_swiss_2023",
+  votation_paternity_leave = "fso_votations_2026", votation_reduce_childcare_tax = "fso_votations_2026",
+  votation_family_tax_education_support = "fso_votations_2026", votation_womens_suffrage = "fso_votations_2026")
+tbl_df = explanatory_var_df[explanatory_var_df$explanatory_var %in% selected_vars, ]
+variable_table_df = data.frame(
+  Variable   = tbl_df$explanatory_var2,      # plot titles only (no R variable names)
+  Definition = unname(variable_definition[tbl_df$explanatory_var]),
+  Reference  = paste0("[@", unname(variable_reference[tbl_df$explanatory_var]), "]"))
+knitr::kable(variable_table_df, row.names = FALSE, format = "pipe",   # pipe table: wraps long text in html and pdf; citations become superscript links
+             col.names = c("**Variable**", "**Definition**", "**Reference**"))   # bold column titles
+```
+
+```{=latex}
+\endgroup
+```
+
+## Correlation between the variables and the excess birth
+
+For each municipality, the relative excess birth between 2017 and 2025 is the sum of the excess births divided by the sum of the expected births over the period, computed in each posterior draw. For each municipality-level variable, we computed the Pearson correlation with the relative excess birth across municipalities, weighted by the number of women aged 15-50 in the municipality, so that each municipality counts proportionally to its population and the more precisely estimated large municipalities dominate. To assess the role of population density, we also computed the partial correlation, i.e. the correlation after removing, for both the variable and the excess, the part explained by population density (weighted linear regression), and compared it with the unadjusted correlation. The correlation (and the partial correlation) was computed in each posterior draw of the excess birth; we report the median and the 95% credible interval (95% CrI) over the draws.
+
+# Additional figures
+
+```{r, results='asis'}
+library(knitr)
+
+for (i in 1:5) {
+  gamma_month_df= gamma_month_df_list[[i]]
+  excess_birth_year_df = excess_birth_year_df_list[[i]]
+  excess_birth_year_month_df = excess_birth_year_month_df_list[[i]]
+  birth_prob_by_age_df = birth_prob_by_age_df_list[[i]]
+  gp_rel_df = gp_rel_df_list[[i]]
+  excess_birth_adj2_mun_df = excess_birth_adj2_mun_df_list[[i]]
+  excess_by_ntiles_df = excess_by_ntiles_df_list[[i]]
+  if(i %in% c(1,3)){
+    excess_birth_ctzreg_df = excess_birth_ctzreg_df_list[[i]]
+    excess_birth_year_ctzreg_df = excess_birth_year_ctzreg_df_list[[i]]
+  }
+
+  h2 = if(i==1) "###" else "####"       # heading level of the sections of this analysis
+  if(i==1) cat("\n\n## Main analysis\n\n")
+  if(i==2) cat("\n\n## Subgroup analysis\n\n")
+  if(i>1)  cat(paste0("\n\n### ", sub("Subgroup analysis: ", "", subgroup_names[i]), "\n\n"))
+  
+  if(i>1){
+  txt <- c(
+    paste0(h2, " Model fit"),
+    "",
+   "```{r, echo=FALSE}",
+    paste0("#| label: fig-plot1_", i),
+    
+    paste0('#| fig-cap: "**Model fit**. A. Monthly number of births, as observed (red points) and expected (black lines corresponding to the mean posterior and gray area to the 95% credibility interval (95% CrI)), from 2000 to ', last_year, '. B. Fertility curve. Probability of having a child (by month) according to maternal age for different calendar years (2000, 2010 and ', last_year, '). C. Age of fertility peak according to calendar year."'),
+    "#| fig-width: 10",
+    "#| fig-height: 6",
+    "",
+    
+    fig1_txt,
+    
+    "```",
+    "")
+
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  }
+   txt <- c(
+   if(i==1) paste0(h2, " Model fit"),
+   if(i==1) "",
+   "```{r, echo=FALSE}",
+    paste0("#| label: fig-plot1b_", i),
+    
+    '#| fig-cap: "**Model fit**. Effect of month on the probability of having a child."',
+    "#| fig-width: 5",
+    "#| fig-height: 3",
+    "",
+    
+    fig1b_txt,
+    
+    "```",
+    "")
+
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  
+  if(i>1){
+  txt <- c(
+   paste0(h2, " Excess birth"),
+   "",
+   "```{r, echo=FALSE}",
+    paste0("#| label: fig-plot2_", i),
+
+    paste0('#| fig-cap: "**Excess birth**. A. Annual number of births, as observed (red points) and expected (black lines corresponding to the mean posterior and gray area to the 95% credibility interval (95% CrI)), from 2000 to ', last_year, '. B. Relative excess birth by year from 2000 to ', last_year, '. C. Relative excess birth by month between 2020 and ', last_year, '."'),
+    "#| fig-width: 8",
+    "#| fig-height: 8",
+    "",
+
+    fig2_txt,
+
+    "```",
+    "")
+
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  
+  txt <- c(
+   paste0(h2, " Excess birth by municipality"),
+   "",
+   "```{r, echo=FALSE}",
+    paste0("#| label: fig-plot3_", i),
+
+    paste0('#| fig-cap: "**Excess birth by municipality**. Relative excess birth by municipality between 2017 and ', last_year, '."'),
+    "#| fig-width: 10",
+    "#| fig-height: 6",
+    "",
+
+    fig3_txt,
+
+    "```",
+    "")
+
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  }
+  
+   txt <- c(
+   paste0(h2, " Excess birth by variable deciles"),
+   "",
+   "```{r, echo=FALSE}",
+    paste0("#| label: fig-plot4_", i),
+
+    '#| fig-cap: "**Relative excess birth stratified by variable deciles**"',
+    "#| fig-width: 10",
+    "#| fig-height: 10",
+    "",
+
+    fig4_txt,
+
+    "```",
+    "")
+   
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  
+  if(i %in% c(1,3)){
+    txt <- c(
+   paste0(h2, " Excess birth by maternal citizenship"),
+   "",
+   "```{r, echo=FALSE}",
+    paste0("#| label: fig-plot5_", i),
+
+    paste0('#| fig-cap: "**Excess birth by maternal citizenship**: A. Relative excess birth by citizenship aggregated by region of the world in 2011-', last_year, '. B. Relative excess birth by citizenship over years."'),
+    "#| fig-width: 8",
+    "#| fig-height: 10",
+    "",
+
+    fig5_txt,
+
+    "```",
+    "")
+    
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  }
+  
+  if(i==1){
+    txt <- c(
+   paste0(h2, " Correlation between municipality-level variables and excess birth"),
+   "",
+   "```{r, echo=FALSE}",
+    "#| label: fig-correlation",
+    '#| fig-cap: "**Correlation between municipality-level variables and relative excess birth (2017-2025)**. Pearson correlation across all municipalities between each variable and the relative excess or deficit of births, weighted by the number of women aged 15-50 in each municipality, unadjusted (blue) and adjusted for population density (orange; partial correlation, continuous adjustment). The correlation was computed in each posterior draw of the excess: points are posterior medians and lines are 95% credible intervals."',
+    "#| out-width: 90%",
+    "",
+    "f_corr = '../figure/mun_corr_density_adjusted_cri.png'",
+    "if(file.exists(f_corr)) knitr::include_graphics(f_corr) else cat('Figure not yet generated (run reports/mun_correlations.R).')",
+    "```",
+    "")
+    
+  cat("\n\n")
+  cat(knit_child(text = txt, quiet = TRUE))
+  cat("\n\n")
+  }
+  
+}
+```
+
+{{< pagebreak >}}
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
