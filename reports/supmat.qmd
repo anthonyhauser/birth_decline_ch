@@ -20,12 +20,17 @@ format:
         \renewcommand{\thesection}{S\arabic{section}}   % sections: S1, S1.1, ...
         \renewcommand{\thefigure}{S\arabic{figure}}     % figures: Figure S1, ...
         \renewcommand{\thetable}{S\arabic{table}}       % tables: Table S1, ...
+        \usepackage{colortbl}
+        \rowcolors{2}{gray!12}{white}                    % tables: light grey on every other line (header row excluded)
     colorlinks: true
     linkcolor: blue
     citecolor: blue
     urlcolor: blue
   html:
     theme: cosmo
+    include-in-header:
+      text: |
+        <style> table tbody tr:nth-child(even) { background-color: #f0f0f0; } </style>
     code-fold: true        # adds "Show/Hide Code" buttons
     code-summary: "Code"   # customize button text
     toc: true
