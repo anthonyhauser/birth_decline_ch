@@ -17,6 +17,9 @@ format:
     include-in-header:
       text: |
         \usepackage[font=small]{caption}   % captions: \small = 9 pt in a 10 pt document
+        \renewcommand{\thesection}{S\arabic{section}}   % sections: S1, S1.1, ...
+        \renewcommand{\thefigure}{S\arabic{figure}}     % figures: Figure S1, ...
+        \renewcommand{\thetable}{S\arabic{table}}       % tables: Table S1, ...
     colorlinks: true
     linkcolor: blue
     citecolor: blue
