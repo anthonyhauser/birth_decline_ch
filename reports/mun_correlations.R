@@ -428,8 +428,8 @@ p_ci <- ggplot(ci_df, aes(r, y, colour = estimate)) +
   scale_colour_manual(values = c("Unadjusted" = "#0072B2",
                                  "Adjusted for population density" = "#D55E00"), name = NULL) +
   scale_y_continuous(breaks = seq_along(ord_ci), labels = ord_ci, name = NULL) +
-  labs(x = paste0("Weighted correlation with the relative excess of births (2017-2025), 95% CI (",
-                  boot_B, " bootstrap draws)"),
+  labs(x = paste0("Weighted correlation with the relative excess of births (2017-2025)\n",
+                  "95% bootstrap confidence interval (", boot_B, " draws)"),
        title = "Continuous adjustment for population density, all municipalities") +
   theme_bw() +
   theme(legend.position = "bottom")
@@ -439,3 +439,70 @@ print(p_ci)
 write.csv(ci_df %>% dplyr::select(variable, estimate, r, lwb, upb),
           paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
                  "_mun_correlations_density_adjusted_ci.csv"), row.names = FALSE)
+
+
+################################################################################
+## 9. SAME FIGURE, BUT WITH THE POSTERIOR OF THE EXCESS (credible intervals)
+##    For each posterior draw: relative excess per municipality (sum n_exc / sum n_pred, 2017-2025),
+##    then the weighted correlation and the weighted partial correlation (adjusted for density).
+##    The draws are then aggregated: point = posterior median, interval = 2.5% - 97.5% quantiles.
+##    (This propagates the uncertainty of the excess estimates; the bootstrap in section 8
+##     instead propagates the sampling variability of the municipalities.)
+################################################################################
+rel_draws <- excess_birth_year_mun_draw_df %>%
+  filter(year %in% year_range) %>%
+  group_by(mun_id, draw) %>%
+  dplyr::summarise(rel_exc = sum(n_exc) / sum(n_pred), .groups = "drop") %>%
+  pivot_wider(id_cols = mun_id, names_from = draw, values_from = rel_exc)
+Y_all <- as.matrix(rel_draws[, -1])                       # municipalities x draws
+Y_all <- Y_all[match(d_all$mun_id, rel_draws$mun_id), , drop = FALSE]   # same order as d_all
+
+# weighted correlation / partial correlation of ONE variable x with ALL draws at once (vectorised)
+post_cor <- function(x, z, w, Y){
+  ok <- is.finite(x) & is.finite(z) & is.finite(w) & rowSums(!is.finite(Y)) == 0
+  x <- x[ok]; z <- z[ok]; w <- w[ok]; Y <- Y[ok, , drop = FALSE]
+  w <- w / sum(w)
+  xc <- x - sum(w * x); zc <- z - sum(w * z)
+  Yc <- sweep(Y, 2, colSums(w * Y))
+  r_before <- colSums(w * xc * Yc) / sqrt(sum(w * xc^2) * colSums(w * Yc^2))
+  b   <- colSums(w * zc * Yc) / sum(w * zc^2)             # weighted regression of each draw on z
+  rYc <- Yc - outer(zc, b)                                # residuals of the excess given z
+  rx  <- xc - (sum(w * zc * xc) / sum(w * zc^2)) * zc     # residuals of x given z
+  r_after <- colSums(w * rx * rYc) / sqrt(sum(w * rx^2) * colSums(w * rYc^2))
+  list(before = r_before, after = r_after)
+}
+
+z_post <- if (log_adjust) log10(d_all[[dens_var]]) else d_all[[dens_var]]
+post <- lapply(vars_ci, function(v) post_cor(d_all[[v]], z_post, d_all$n_pop, Y_all))
+names(post) <- vars_ci
+qfun <- function(x) c(r = median(x), lwb = quantile(x, 0.025, names = FALSE),
+                      upb = quantile(x, 0.975, names = FALSE))
+
+cri_df <- bind_rows(lapply(vars_ci, function(v){
+  rbind(data.frame(variable = v, estimate = "Unadjusted",                       t(qfun(post[[v]]$before))),
+        data.frame(variable = v, estimate = "Adjusted for population density",  t(qfun(post[[v]]$after))))
+})) %>%
+  dplyr::mutate(estimate = factor(estimate, levels = c("Unadjusted", "Adjusted for population density")))
+ord_cri <- cri_df %>% filter(estimate == "Unadjusted") %>% arrange(abs(r)) %>% pull(variable)
+cri_df <- cri_df %>%
+  dplyr::mutate(y = as.numeric(factor(variable, levels = ord_cri)) +
+                    ifelse(estimate == "Unadjusted", ci_shift, -ci_shift))
+
+p_cri <- ggplot(cri_df, aes(r, y, colour = estimate)) +
+  geom_vline(xintercept = 0, colour = "grey50", linewidth = 0.4) +
+  geom_segment(aes(x = lwb, xend = upb, yend = y), linewidth = 0.7) +      # 95% credible interval
+  geom_point(size = 2.6) +
+  scale_colour_manual(values = c("Unadjusted" = "#0072B2",
+                                 "Adjusted for population density" = "#D55E00"), name = NULL) +
+  scale_y_continuous(breaks = seq_along(ord_cri), labels = ord_cri, name = NULL) +
+  labs(x = paste0("Weighted correlation with the relative excess of births (2017-2025)\n",
+                  "posterior median and 95% credible interval (", ncol(Y_all), " draws)"),
+       title = "Continuous adjustment for population density, all municipalities (posterior)") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+ggsave(paste0(fig_path, "mun_corr_density_adjusted_cri.png"), p_cri,
+       width = 8, height = 0.55 * length(vars_ci) + 2, dpi = 200, bg = "white")
+print(p_cri)
+write.csv(cri_df %>% dplyr::select(variable, estimate, r, lwb, upb),
+          paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
+                 "_mun_correlations_density_adjusted_cri.csv"), row.names = FALSE)
