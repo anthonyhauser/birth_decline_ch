@@ -237,6 +237,36 @@ summarise_slope_excess_birth_ctzreg(excess_birth_year_ctz_draw_df, cfg$save.date
 
 
 ################################################################################################################################################################
+#additional analyses from post-processing------------------------------------------
+#Correlation between municipality-level variables and the relative excess births (year_range), computed in each posterior draw
+#(R/250_correlation_excess_variables.R), main analysis only. Results (median and credible interval) are saved in results/2025/.
+#Unadjusted and partial correlation (adjusted for population density or population size, continuous or by decile),
+#for all municipalities, without the 10% smallest municipalities and without the 10 biggest municipalities.
+cfg = configs[[1]]   #main analysis: all citizenships, all parities
+corr_samples = list(all             = c(exclude_smallest_share = 0,   exclude_n_biggest = 0),
+                    without_smallest = c(exclude_smallest_share = 0.1, exclude_n_biggest = 0),
+                    without_biggest  = c(exclude_smallest_share = 0,   exclude_n_biggest = 10))
+corr_df = list()
+for(adjust_var in c("pop_dens_building", "n_pop")){
+  for(adjust_type in c("continuous", "decile")){
+    for(smp in names(corr_samples)){
+      corr_df[[paste(adjust_var, adjust_type, smp)]] =
+        get_correlation_excess_variables(cfg$save.date, cfg$mod_name, cfg$seed_id,
+                                         new_pop_mun_df, pop_dens_df, sep_df3, childcare_institutions_df, vote_mun_df,
+                                         year_range             = 2017:last_year,
+                                         adjust_var             = adjust_var,
+                                         adjust_type            = adjust_type,
+                                         exclude_smallest_share = corr_samples[[smp]][["exclude_smallest_share"]],
+                                         exclude_n_biggest      = corr_samples[[smp]][["exclude_n_biggest"]],
+                                         res_path               = paste0(code_root_path, cfg$res_path)) %>%
+        dplyr::mutate(sample = smp)
+    }
+  }
+}
+rbindlist(corr_df) %>% filter(adjust_var == "pop_dens_building", adjust_type == "continuous", sample == "all") %>% print()
+
+
+################################################################################################################################################################
 #report and figures
 old_configs = list(
   list(filter_ctz = c("swiss","non-swiss"), filter_parity = "all",    save.date = "20260309", seed_id = 1),
