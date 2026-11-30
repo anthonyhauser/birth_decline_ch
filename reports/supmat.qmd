@@ -30,7 +30,7 @@ format:
     theme: cosmo
     include-in-header:
       text: |
-        <style> table tbody tr:nth-child(even) { background-color: #f0f0f0; } </style>
+        <style> table { font-size: 9pt; } table tbody tr:nth-child(even) { background-color: #f0f0f0; } </style>
     code-fold: true        # adds "Show/Hide Code" buttons
     code-summary: "Code"   # customize button text
     toc: true
@@ -406,9 +406,14 @@ if(file.exists(p_childless_file)){
 
 @tbl-variables lists the municipality-level variables used to stratify the relative excess birth by deciles (Figure 4 in main text and the figures below), with their definition and source.
 
+```{=latex}
+\begingroup\small   % table text 9 pt (body text is 10 pt)
+```
+
 ```{r, echo=FALSE}
 #| label: tbl-variables
 #| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (Figure 4 in main text and supplementary figures below)."
+#| tbl-colwidths: [31, 54, 15]    # relative widths of Variable / Definition / Reference
 # one row per selected variable (see selected_vars above), same order and titles as in the figures
 variable_definition = c(
   pop_dens_building = "Population density relative to the built-up area: population density of the total municipal area divided by the share of the total area covered by buildings (derived).",
@@ -438,12 +443,17 @@ variable_table_df = data.frame(
   Variable   = tbl_df$explanatory_var2,      # plot titles only (no R variable names)
   Definition = unname(variable_definition[tbl_df$explanatory_var]),
   Reference  = paste0("[@", unname(variable_reference[tbl_df$explanatory_var]), "]"))
-knitr::kable(variable_table_df, row.names = FALSE, format = "pipe")   # pipe table: wraps long text in html and pdf; citations become superscript links
+knitr::kable(variable_table_df, row.names = FALSE, format = "pipe",   # pipe table: wraps long text in html and pdf; citations become superscript links
+             col.names = c("**Variable**", "**Definition**", "**Reference**"))   # bold column titles
+```
+
+```{=latex}
+\endgroup
 ```
 
 ## Correlation between the variables and the excess birth
 
-For each municipality, the relative excess birth between 2017 and 2025 is the sum of the excess births divided by the sum of the expected births over the period, computed in each posterior draw. For each municipality-level variable, we computed the Pearson correlation with the relative excess birth across municipalities, weighted by the number of women aged 15-50 in the municipality, so that each municipality counts proportionally to its population and the more precisely estimated large municipalities dominate. To assess the role of population density, we also computed the partial correlation, i.e. the correlation after removing, for both the variable and the excess, the part explained by population density (weighted linear regression), and compared it with the unadjusted correlation. The correlation (and the partial correlation) was computed in each posterior draw of the excess birth; we report the median and the 95% credible interval (95% CrI) over the draws. As sensitivity analyses, correlations were also computed without the 10% smallest municipalities, without the 10 biggest municipalities, and without population weights.
+For each municipality, the relative excess birth between 2017 and 2025 is the sum of the excess births divided by the sum of the expected births over the period, computed in each posterior draw. For each municipality-level variable, we computed the Pearson correlation with the relative excess birth across municipalities, weighted by the number of women aged 15-50 in the municipality, so that each municipality counts proportionally to its population and the more precisely estimated large municipalities dominate. To assess the role of population density, we also computed the partial correlation, i.e. the correlation after removing, for both the variable and the excess, the part explained by population density (weighted linear regression), and compared it with the unadjusted correlation. The correlation (and the partial correlation) was computed in each posterior draw of the excess birth; we report the median and the 95% credible interval (95% CrI) over the draws.
 
 # Additional figures
 
