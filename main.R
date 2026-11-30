@@ -293,7 +293,7 @@ render_figures = function(qmd, save.date_rep, save.date2_rep, res_path_rep, ntil
 
 lapply(fig_configs, function(cfg){
   render_figures("reports/figures.qmd",     cfg$save.date_rep, cfg$save.date2_rep, cfg$res_path_rep, cfg$ntile_year_suffix_rep, cfg$last_year_rep, mod_name_rep = "mod8")
-  render_figures("reports/supp_figues.qmd", cfg$save.date_rep, cfg$save.date2_rep, cfg$res_path_rep, cfg$ntile_year_suffix_rep, cfg$last_year_rep)
+  render_figures("reports/supp_figures.qmd", cfg$save.date_rep, cfg$save.date2_rep, cfg$res_path_rep, cfg$ntile_year_suffix_rep, cfg$last_year_rep)
 })
 
 if(FALSE){
