@@ -399,11 +399,11 @@ if(file.exists(p_childless_file)){
 
 ## Municipality-level explanatory variables
 
-@tbl-variables lists the municipality-level variables used to stratify the relative excess birth by deciles (main Figure 4 and the figures below), with their definition and source.
+@tbl-variables lists the municipality-level variables used to stratify the relative excess birth by deciles (Figure 4 in main text and the figures below), with their definition and source.
 
 ```{r, echo=FALSE}
 #| label: tbl-variables
-#| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (main Figure 4 and supplementary figures below)."
+#| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (Figure 4 in main text and supplementary figures below)."
 # one row per selected variable (see selected_vars above), same order and titles as in the figures
 variable_definition = c(
   pop_dens_building = "Population density relative to the built-up area: population density of the total municipal area divided by the share of the total area covered by buildings (derived).",

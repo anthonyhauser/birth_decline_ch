@@ -74,7 +74,7 @@ d <- df_var0 %>% left_join(mun_rel, by = "mun_id")
 ################################################################################
 ## SETTINGS AND HELPERS (everything below only needs the data frame `d`)
 ################################################################################
-dens_var       <- "pop_dens_building"   # density indicator used for the adjustment (the one of main Figure 4)
+dens_var       <- "pop_dens_building"   # density indicator used for the adjustment (the one of Figure 4 in main text)
 size_var       <- "n_pop"      # population size = women 15-50 (also the weight)
 low_pop_share  <- 0.10         # "trimmed" analyses drop this share of the smallest municipalities
 n_biggest      <- 10           # "no_biggest" analyses drop the n_biggest BIGGEST municipalities (a number, not a %)
@@ -84,7 +84,7 @@ log_adjust     <- FALSE        # TRUE: continuous adjustment on log10 of size/de
 
 # variables whose correlation with the excess is examined: those of explanatory_var_df
 # (R/000_setup.R) + population size. The density / land-use indicators that are highly correlated
-# with pop_dens_building (the one of main Figure 4) are left out here (they stay in the heatmap).
+# with pop_dens_building (the one of Figure 4 in main text) are left out here (they stay in the heatmap).
 if (!exists("explanatory_var_df"))
   explanatory_var_df <- data.frame(explanatory_var = c(
     "pop_dens_building", "pop_dens", "pop_dens_tot", "prop_infrastructure", "prop_building",
