@@ -381,3 +381,61 @@ p_summary <- plot_all_blocks(blocks)
 ggsave(paste0(fig_path, "mun_corr_partial_summary.png"), p_summary,
        width = 14, height = 2 * (0.5 * length(vars) + 0.8) + 1.5, dpi = 200, bg = "white")
 print(p_summary)
+
+
+################################################################################
+## 8. ONE-PANEL FIGURE: unadjusted vs adjusted for density, with confidence intervals
+##    - continuous adjustment (as block 4), all municipalities, population-weighted
+##    - population size and density themselves are not shown (y axis)
+##    - 95% CI = percentile bootstrap over municipalities (re-draws the municipalities with
+##      replacement, recomputes the weighted correlation and the weighted partial correlation)
+################################################################################
+boot_B   <- 500          # number of bootstrap draws (increase for smoother intervals)
+ci_shift <- 0.15         # vertical shift between unadjusted and adjusted
+vars_ci  <- setdiff(vars, c(dens_var, size_var))      # density and population removed
+
+dd_ci <- d_all
+z_ci  <- if (log_adjust) log10(dd_ci[[dens_var]]) else dd_ci[[dens_var]]
+est_fun <- function(idx){
+  w <- dd_ci$n_pop[idx]; y <- dd_ci$rel_exc[idx]; z <- z_ci[idx]
+  t(vapply(vars_ci, function(v){
+    x <- dd_ci[[v]][idx]
+    c(before = wcor(x, y, w), after = wpcor(x, y, z, w))
+  }, numeric(2)))
+}
+set.seed(1)
+est0  <- est_fun(seq_len(nrow(dd_ci)))
+boots <- lapply(seq_len(boot_B), function(b) est_fun(sample.int(nrow(dd_ci), replace = TRUE)))
+ci_q  <- function(col) t(sapply(seq_along(vars_ci), function(i)
+  quantile(sapply(boots, function(m) m[i, col]), c(0.025, 0.975), na.rm = TRUE, names = FALSE)))
+ci_b  <- ci_q("before"); ci_a <- ci_q("after")
+
+ci_df <- bind_rows(
+  data.frame(variable = vars_ci, estimate = "Unadjusted",
+             r = est0[, "before"], lwb = ci_b[, 1], upb = ci_b[, 2]),
+  data.frame(variable = vars_ci, estimate = "Adjusted for population density",
+             r = est0[, "after"],  lwb = ci_a[, 1], upb = ci_a[, 2])) %>%
+  dplyr::mutate(estimate = factor(estimate, levels = c("Unadjusted", "Adjusted for population density")))
+ord_ci <- ci_df %>% filter(estimate == "Unadjusted") %>% arrange(abs(r)) %>% pull(variable)
+ci_df <- ci_df %>%
+  dplyr::mutate(y = as.numeric(factor(variable, levels = ord_ci)) +
+                    ifelse(estimate == "Unadjusted", ci_shift, -ci_shift))
+
+p_ci <- ggplot(ci_df, aes(r, y, colour = estimate)) +
+  geom_vline(xintercept = 0, colour = "grey50", linewidth = 0.4) +
+  geom_segment(aes(x = lwb, xend = upb, yend = y), linewidth = 0.7) +      # 95% CI
+  geom_point(size = 2.6) +
+  scale_colour_manual(values = c("Unadjusted" = "#0072B2",
+                                 "Adjusted for population density" = "#D55E00"), name = NULL) +
+  scale_y_continuous(breaks = seq_along(ord_ci), labels = ord_ci, name = NULL) +
+  labs(x = paste0("Weighted correlation with the relative excess of births (2017-2025), 95% CI (",
+                  boot_B, " bootstrap draws)"),
+       title = "Continuous adjustment for population density, all municipalities") +
+  theme_bw() +
+  theme(legend.position = "bottom")
+ggsave(paste0(fig_path, "mun_corr_density_adjusted_ci.png"), p_ci,
+       width = 8, height = 0.55 * length(vars_ci) + 2, dpi = 200, bg = "white")
+print(p_ci)
+write.csv(ci_df %>% dplyr::select(variable, estimate, r, lwb, upb),
+          paste0(res_path, save.date, "_", mod_name, "_seedid", seed_id,
+                 "_mun_correlations_density_adjusted_ci.csv"), row.names = FALSE)
