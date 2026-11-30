@@ -1,5 +1,6 @@
 ---
 title: "Birth decline in Switzerland: supplementary figures"
+bibliography: ../manuscript/birth_decline_ch_bib_AH.bib
 format:
   html:
     theme: cosmo
@@ -341,10 +342,19 @@ variable_definition = c(
   votation_family_tax_education_support = "Share of yes votes in the federal popular vote on the family tax and education allowance initiative (2015), by municipality (population-weighted when historical municipalities were merged).",
   votation_womens_suffrage = "Share of yes votes in the federal popular vote on women's suffrage (1971), by municipality (population-weighted when historical municipalities were merged)."
 )
+# bib keys of manuscript/birth_decline_ch_bib_AH.bib (same as in the Methods text)
+variable_reference = c(
+  pop_dens_building = "fso_pop_density_2024", pop_dens = "fso_pop_density_2024",
+  pop_dens_tot = "fso_pop_density_2024", prop_infrastructure = "fso_pop_density_2024",
+  prop_building = "fso_pop_density_2024", prop_individual_houses = "fso_pop_density_2024",
+  rel_empl_mean = "fso_statent_2023",
+  sep = "panczak_swiss_2023",
+  votation_paternity_leave = "fso_votations_2026", votation_reduce_childcare_tax = "fso_votations_2026",
+  votation_family_tax_education_support = "fso_votations_2026", votation_womens_suffrage = "fso_votations_2026")
 variable_table_df = data.frame(
   Variable   = paste0(explanatory_var_df$explanatory_var2, " (`", explanatory_var_df$explanatory_var, "`)"),
   Definition = unname(variable_definition[explanatory_var_df$explanatory_var]),
-  Reference  = "[to be added]")
+  Reference  = paste0("[@", unname(variable_reference[explanatory_var_df$explanatory_var]), "]"))
 knitr::kable(variable_table_df, row.names = FALSE)
 ```
 
