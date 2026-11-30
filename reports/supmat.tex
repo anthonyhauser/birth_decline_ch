@@ -140,6 +140,11 @@
 
 
 \usepackage[font=small]{caption}   % captions: \small = 9 pt in a 10 pt document
+\renewcommand{\thesection}{S\arabic{section}}   % sections: S1, S1.1, ...
+\renewcommand{\thefigure}{S\arabic{figure}}     % figures: Figure S1, ...
+\renewcommand{\thetable}{S\arabic{table}}       % tables: Table S1, ...
+\usepackage{colortbl}
+\rowcolors{2}{gray!12}{white}                    % tables: light grey on every other line (header row excluded)
 \makeatletter
 \@ifpackageloaded{caption}{}{\usepackage{caption}}
 \AtBeginDocument{%
@@ -212,51 +217,40 @@
 \subsection{Proportion of women without a child by
 municipality}\label{proportion-of-women-without-a-child-by-municipality}
 
-The first-birth and higher-order-birth subgroup analyses need, for each
-municipality and age, the proportion of women who have not yet had a
-child, which defines the population at risk: women without a child for
-first births, and women with at least one child for second and
-higher-order births. This proportion is not observed directly, so it was
-reconstructed for each municipality from the first births (parity 1) and
-the female population, using a synthetic-cohort approach:
+The first-birth and higher-order-birth subgroup analyses require, for
+each municipality and age, the proportion of women who have not yet had
+a child. This defines the population at risk: childless women for first
+births and women with at least one child for second and higher-order
+births. As this proportion is not directly observed, it was
+reconstructed at the municipal level using first births (parity 1) and
+female population counts, following a synthetic-cohort approach:
 
-\begin{enumerate}
-\def\labelenumi{\arabic{enumi}.}
-\tightlist
-\item
-  For each municipality \(m\) and maternal age \(a\), we pooled the
-  years 2011-2024 and computed the probability of a first birth,
-  \(p_{m,a} = \sum_{t} B_{m,a,t} / \sum_{t} N_{m,a,t}\), where \(B\) is
-  the number of first births and \(N\) the number of women (population
-  in January).
-\item
-  The proportion of women still without a child at age \(a\) is one
-  minus the cumulated probability of a first birth before age \(a\):
-  \(q_{m,a} = 1 - \sum_{a' < a} p_{m,a'}\) (equivalently,
-  \(q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}\)).
-\item
-  Because \(q\) is built from cross-sectional data and not from a true
-  cohort, it can become negative in small municipalities. Negative
-  values were set to 0.
-\item
-  To account for women moving between municipalities (about 6\% per
-  year), the municipal value was mixed with the national value computed
-  in the same way:
-  \(q^{*}_{m,a} = 0.94\, q_{m,a} + 0.06\, q_{\mathrm{CH},a}\).
-\item
-  For age 15, we used the value of age 16, to avoid an empty at-risk
-  population at this age.
-\end{enumerate}
+For each municipality \(m\) and maternal age \(a\), we pooled data from
+2011 to 2024 and calculated the probability of a first birth:
+\[p_{m,a} = \frac{\sum_t B_{m,a,t}}{\sum_t N_{m,a,t}},\] where \(B\)
+denotes the number of first births and \(N\) the number of women.
 
-The reconstruction covers 2011-2024: 2011 is the first year for which
-municipality-level population counts by age are available, which are
-needed together with the births, and the last year used is 2024 (2025
-was not included).
+The proportion of women who remain childless at age \(a\) could then be
+calculated as \[q_{m,a} = 1 - \sum_{a'<a} p_{m,a'}.\] Equivalently,
+\(q_{m,a+1} = q_{m,a} - B_{m,a+1}/N_{m,a+1}\).
 
-The resulting proportion \(q^{*}_{m,a}\) multiplies the population of
-the municipality and age to obtain the population at risk of a first
-birth, and \(1-q^{*}_{m,a}\) the population at risk of a second or
-higher-order birth.
+Since \(q\) is reconstructed from cross-sectional rather than
+longitudinal cohort data, it can take negative values in small
+municipalities. These values were set to zero. To account for migration
+between municipalities (approximately 6\% per year), municipal estimates
+were shrunk towards the national estimate \(q_{\mathrm{CH},a}\),
+calculated using the same approach:
+\[q^{*}{m,a} = 0.94,q{m,a} + 0.06,q_{\mathrm{CH},a}.\] For age 15, we
+used the estimate for age 16 to avoid an empty population at risk. The
+reconstruction covers 2011--2024, as municipality-level population
+counts by age were only available for these years at the time of
+computation.
+
+The resulting proportion \(q^{}_{m,a}\) was used to estimate the
+population at risk of a first birth by multiplying it by the
+corresponding municipal female population. The complementary proportion,
+\(1-q^{}_{m,a}\), was used to estimate the population at risk of a
+second or higher-order birth.
 
 Figure~\ref{fig-childless} shows the reconstructed proportion of women
 without a child by age and municipality.
@@ -281,8 +275,8 @@ women aged 15-50 in 2024; grey lines: all other municipalities.}
 variables}\label{municipality-level-explanatory-variables}
 
 Table~\ref{tbl-variables} lists the municipality-level variables used to
-stratify the relative excess birth by deciles (main Figure 4 and the
-figures below), with their definition and source.
+stratify the relative excess birth by deciles (Figure 4 in main text and
+the figures below), with their definition and source.
 
 
 \begin{longtable}[]{@{}
@@ -291,8 +285,8 @@ figures below), with their definition and source.
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.0588}}@{}}
 
 \caption{\label{tbl-variables}\textbf{Municipality-level variables used
-to stratify the relative excess birth by deciles} (main Figure 4 and
-supplementary figures below).}
+to stratify the relative excess birth by deciles} (Figure 4 in main text
+and supplementary figures below).}
 
 \tabularnewline
 
@@ -435,9 +429,13 @@ birth}\label{correlation-between-municipality-level-variables-and-excess-birth}
 
 \caption{\label{fig-correlation}\textbf{Correlation between
 municipality-level variables and relative excess birth (2017-2025)}.
-Weighted correlation, unadjusted and adjusted for population density
-(continuous adjustment), all municipalities. Points: posterior median;
-lines: 95\% credible interval over the posterior draws.}
+Pearson correlation across all municipalities between each variable and
+the relative excess or deficit of births, weighted by the number of
+women aged 15-50 in each municipality, unadjusted (blue) and adjusted
+for population density (orange; partial correlation, continuous
+adjustment). The correlation was computed in each posterior draw of the
+excess: points are posterior medians and lines are 95\% credible
+intervals.}
 
 \end{figure}%
 
