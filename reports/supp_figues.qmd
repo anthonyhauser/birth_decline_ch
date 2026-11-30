@@ -321,6 +321,33 @@ cowplot::plot_grid(p4,
 
 ```
 
+# Variables stratified by deciles
+
+```{r, echo=FALSE}
+#| label: tbl-variables
+#| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (main Figure 4 and supplementary figures below)."
+# one row per variable of explanatory_var_df (R/000_setup.R), in the same order and with the same titles as in the figures
+variable_definition = c(
+  pop_dens_building = "Population density relative to the built-up area: population density of the total municipal area divided by the share of the total area covered by buildings (derived).",
+  pop_dens = "Resident population per km2 of productive area, 2024.",
+  pop_dens_tot = "Resident population per km2 of total municipal area, 2024.",
+  prop_infrastructure = "Share (%) of housing and infrastructure areas in the total municipal area (land-use statistics 2013/18).",
+  prop_building = "Share (%) of building areas in the total municipal area (land-use statistics 2013/18).",
+  prop_individual_houses = "Share of single-family houses, 2024.",
+  rel_empl_mean = "Number of employees of childcare establishments (STATENT, NOGA 889100; mean over the available years; counts below 4 set to 1.5) per woman aged 15-50 in the municipality (2024). Smoothed with the adjacent municipalities (weight 0.5 for the municipality itself, 0.5 shared equally among its neighbours).",
+  sep = "Swiss-SEP 3 neighbourhood index of socioeconomic position: mean, over the residents of the municipality, of the national decile (1 to 10) of the index of their neighbourhood.",
+  votation_paternity_leave = "Share of yes votes in the federal popular vote on the paternity leave extension (2020), by municipality (population-weighted when historical municipalities were merged).",
+  votation_reduce_childcare_tax = "Share of yes votes in the federal popular vote on the tax deduction for childcare costs (2020), by municipality (population-weighted when historical municipalities were merged).",
+  votation_family_tax_education_support = "Share of yes votes in the federal popular vote on the family tax and education allowance initiative (2015), by municipality (population-weighted when historical municipalities were merged).",
+  votation_womens_suffrage = "Share of yes votes in the federal popular vote on women's suffrage (1971), by municipality (population-weighted when historical municipalities were merged)."
+)
+variable_table_df = data.frame(
+  Variable   = paste0(explanatory_var_df$explanatory_var2, " (`", explanatory_var_df$explanatory_var, "`)"),
+  Definition = unname(variable_definition[explanatory_var_df$explanatory_var]),
+  Reference  = "[to be added]")
+knitr::kable(variable_table_df, row.names = FALSE)
+```
+
 ```{r, results='asis'}
 library(knitr)
 
