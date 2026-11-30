@@ -8,12 +8,15 @@ format:
     pdf-engine: pdflatex   # use an engine that is installed (Quarto otherwise picks lualatex)
     latex-auto-install: false
     documentclass: article
-    fontsize: 11pt
+    fontsize: 10pt          # body text 10 pt
     geometry: margin=2cm
     toc: true
     toc-depth: 3
     number-sections: true
     fig-pos: "H"
+    include-in-header:
+      text: |
+        \usepackage[font=small]{caption}   % captions: \small = 9 pt in a 10 pt document
     colorlinks: true
     linkcolor: blue
     citecolor: blue
@@ -572,3 +575,10 @@ for (i in 1:5) {
   
 }
 ```
+
+{{< pagebreak >}}
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
