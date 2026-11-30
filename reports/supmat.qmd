@@ -6,6 +6,7 @@ link-citations: true      # the number is a hyperlink to the reference list
 format:
   pdf:
     pdf-engine: pdflatex   # use an engine that is installed (Quarto otherwise picks lualatex)
+    latex-auto-install: false
     documentclass: article
     fontsize: 11pt
     geometry: margin=2cm
