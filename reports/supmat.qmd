@@ -376,7 +376,9 @@ if(file.exists(p_childless_file)){
   p_childless_df %>% 
     ggplot(aes(x = age, y = p_childless_pos2, group = mun_name)) +
     geom_line(data = ~ filter(.x, n_pop_2024 <= 20000), colour = "lightgray", alpha = 0.1) +
-    geom_line(data = ~ filter(.x, n_pop_2024 > 20000), aes(colour = mun_name)) +
+    geom_line(data = ~ filter(.x, n_pop_2024 > 20000) %>% 
+                dplyr::mutate(mun_label = dplyr::recode(mun_name, "Z\u00fcrich" = "Zurich", "Gen\u00e8ve" = "Geneva", "Luzern" = "Lucerne")),
+              aes(colour = mun_label)) +   # English names in the legend
     scale_x_continuous(name = "Age") +
     scale_y_continuous(name = "Proportion of women without a child", labels = scales::percent) +
     labs(colour = "Municipality") +
