@@ -239,8 +239,6 @@ summarise_slope_excess_birth_ctzreg(excess_birth_year_ctz_draw_df, cfg$save.date
 ################################################################################################################################################################
 #additional analyses from post-processing------------------------------------------
 #Correlation between municipality-level variables and the relative excess births (year_range), computed in each posterior draw
-#(R/250_correlation_excess_variables.R), main analysis only. Results (median and credible interval) are saved in results/2025/.
-#Unadjusted and partial correlation (adjusted for population density or population size, continuous or by decile),
 #for all municipalities, without the 10% smallest municipalities and without the 10 biggest municipalities.
 cfg = configs[[1]]   #main analysis: all citizenships, all parities
 corr_samples = list(all             = c(exclude_smallest_share = 0,   exclude_n_biggest = 0),
