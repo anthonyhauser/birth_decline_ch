@@ -95,12 +95,13 @@
 
 % trend: straight decreasing line
 \begin{scope}[shift={(tr.south west)}]
-  \draw[a50] (0.05,1.2)--(\pw-0.05,0.35);
+  \draw[a50] plot[domain=0.05:\pw-0.05,samples=60,smooth]
+    (\x,{1.05-0.45*(\x/\pw)^3});   % flat at first, steeper decrease at the end
 \end{scope}
 % season: seasonal sine (3 seasons), no trend
 \begin{scope}[shift={(se.south west)}]
   \draw[a50] plot[domain=0.05:\pw-0.05,samples=100,smooth]
-    (\x,{0.75+0.3*sin(3*\x/\pw*360)});
+    (\x,{0.75+0.22*sin(3*\x/\pw*360)});
 \end{scope}
 % shift in childbearing age: same fertility curve, shifted horizontally
 % (centres/width are fractions of \pw, so both curves always fit entirely in the plot)
@@ -140,7 +141,7 @@
 \begin{scope}[shift={(ne.south west)}]
   % expected line only
   \draw[agg,dashed] plot[domain=0.05:\pw-0.05,samples=100,smooth]
-    (\x,{0.95-0.1*\x+0.11*sin(3*\x/\pw*360)});
+    (\x,{0.9*(0.6+0.35*((\x-0.05)/(\pw-0.1))+0.15*((\x-0.05)/(\pw-0.1))^2)*(1+0.12*sin(3*\x/\pw*360))});   % = population curve x season factor
 \end{scope}
 
 % ====================================================================
@@ -151,7 +152,7 @@
 \node[parea,minimum width=\ppw cm,minimum height=\pph cm] (pop) at ($(bigbox.west |- bigbox.center)+(-\popdx cm,0)$) {};
 \pdeco{pop}{National population}{Time}{Pop. size}
 \begin{scope}[shift={(pop.south west)},xscale={\ppw/\pw},yscale={\pph/\ph}]
-  \draw[a50] (0.05,0.35) .. controls (1,0.5) and (2,0.8) .. (\pw-0.05,1.1);
+  \draw[a50] (0.05,0.6) .. controls (1,0.7) and (2,0.9) .. (\pw-0.05,1.1);   % starts higher (+0.25), ends at the same height
 \end{scope}
 
 \node[box,draw=none,fill=black!6,rounded corners=0pt,text width=2.7cm,align=left,font=\fontsize{5}{6}\selectfont,inner sep=4pt,right=\cfdx cm of ne,yshift=\cfdy cm] (cf)
