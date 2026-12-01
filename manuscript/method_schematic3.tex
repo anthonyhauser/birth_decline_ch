@@ -254,11 +254,21 @@
 % box title: ABOVE the model box, left-aligned with it
 \node[ttl,font=\scriptsize\bfseries,anchor=south west] (bb-t) at ($(bigbox.north west)+(0,2pt)$) {Model decomposition};   % same size as Input / Output
 
-% national (observed) births -> model box, centre
-\draw[flow] ($(nb-box.south)+(0,-\agap)$) -- ($(bigbox.north)+(0,\agap)$);   % straight, centre to centre
-% italic comment on the right of that arrow, two lines (width-limited)
+% national (observed) births -> model box: three arrows (Shift | Trend | Season), mirror image of the
+% three arrows going down to Expected births. They leave Observed births at +-0.6cm and
+% end \adx towards the middle, above the Shift / Season plots.
+\coordinate (tL) at ($(nb-box.south)+(-0.6cm,-\agap)$);
+\coordinate (tM) at ($(nb-box.south)+(0,-\agap)$);
+\coordinate (tR) at ($(nb-box.south)+(0.6cm,-\agap)$);
+\coordinate (bL) at ($(sh.north |- bigbox.north)+(\adx,\agap)$);
+\coordinate (bM) at ($(bigbox.north)+(0,\agap)$);
+\coordinate (bR) at ($(se.north |- bigbox.north)+(-\adx,\agap)$);
+\draw[flow] (tL) -- (bL);
+\draw[flow] (tM) -- (bM);   % straight, centre to centre
+\draw[flow] (tR) -- (bR);
+% italic comment on the right of the right arrow, two lines (width-limited)
 \node[anchor=west,inner sep=0pt,align=left,text width=1.6cm,font=\tiny\itshape,text=black!65]
-  at ($($(nb-box.south)+(0,-\agap)$)!0.5!($(bigbox.north)+(0,\agap)$)+(6pt,0)$) {inferred by the Bayesian model};
+  at ($(bR)+(6pt,0.45cm)$) {inferred by the Bayesian model};
 
 % shift (left), trend (middle, faded + red cross), season (right) -> expected births.
 % All three start on the SAME y (bottom edge of the model box) and end on the SAME y.
