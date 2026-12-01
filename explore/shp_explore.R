@@ -110,9 +110,10 @@ write.csv(eff_df, "explore/shp_explore_within_between.csv", row.names = FALSE)
 # fitted by maximum likelihood so that AICs of different fixed effects are comparable):
 #   M1 "age + period"            : age group + calendar year
 #   M2 "age + cohort"            : age group + birth cohort
-#   M3 "age + period + cohort"   : all three; because cohort = year - age, some columns are
-#                                  redundant -> they are dropped (QR), i.e. only the identifiable
-#                                  (non-linear) part of the cohort effect is kept
+#   M3 "age + period + cohort curvature"   : all three. Because cohort = year - age, the LINEAR cohort trend is
+#                                  not identifiable: it is removed (orthogonal-polynomial contrasts of
+#                                  the cohort bands without the linear term), so only the cohort
+#                                  CURVATURE is estimated, and any linear drift goes to period/age.
 # Lower AIC = better. dAIC = AIC - best AIC of that variable; weight = Akaike weight.
 # Age: 5-year groups; period: year (factor); cohort: 5-year birth bands.
 library(nlme)
@@ -122,27 +123,78 @@ apc_df <- long_df %>%
                 period   = factor(year),
                 cohort_g = cut(birth_year, seq(1945, 2010, 5)))
 
-fit_aic <- function(dd, rhs){
-  X <- model.matrix(rhs, dd)                       # intercept, then the terms in the given order
-  X <- X[, qr(X)$pivot[seq_len(qr(X)$rank)], drop = FALSE]    # drop redundant columns
-  X <- X[, order(match(colnames(X), colnames(model.matrix(rhs, dd)))), drop = FALSE]
-  colnames(X) <- paste0("x", seq_len(ncol(X)))
-  d2 <- data.frame(y = dd$value, X[, -1, drop = FALSE], idpers = dd$idpers)
-  f  <- reformulate(colnames(d2)[2:(ncol(d2) - 1)], response = "y")
-  m  <- tryCatch(lme(f, random = ~ 1 | idpers, data = d2, method = "ML"), error = function(e) NULL)
-  if(is.null(m)) return(data.frame(df = NA_real_, AIC = NA_real_))
-  data.frame(df = attr(logLik(m), "df"), AIC = AIC(m))
+# design matrix of a model; redundant columns (if any) are dropped by a QR decomposition
+apc_design <- function(dd, with_period, cohort = c("none", "factor", "curvature")){
+  cohort <- match.arg(cohort)
+  X <- model.matrix(~ age_g, dd)
+  if(with_period) X <- cbind(X, model.matrix(~ period, dd)[, -1, drop = FALSE])
+  cmat <- NULL
+  if(cohort == "factor") X <- cbind(X, model.matrix(~ cohort_g, dd)[, -1, drop = FALSE])
+  if(cohort == "curvature"){
+    k <- nlevels(dd$cohort_g)
+    if(k >= 3){
+      cmat <- contr.poly(k)[, -1, drop = FALSE]                 # without the linear term (k-2 columns)
+      colnames(cmat) <- paste0("cohort_curv", seq_len(ncol(cmat)))
+      X <- cbind(X, cmat[as.integer(dd$cohort_g), , drop = FALSE])
+    }
+  }
+  keep <- sort(qr(X)$pivot[seq_len(qr(X)$rank)])
+  list(X = X[, keep, drop = FALSE], cmat = cmat)
 }
-mods <- list("age + period"          = ~ age_g + period,
-             "age + cohort"          = ~ age_g + cohort_g,
-             "age + period + cohort" = ~ age_g + period + cohort_g)
 
-apc_res <- bind_rows(lapply(unique(apc_df$label), function(l){
+# mixed model with a random intercept per woman; several optimisers are tried before giving up
+fit_apc <- function(dd, X){
+  d2 <- data.frame(y = dd$value, X[, -1, drop = FALSE], idpers = dd$idpers, check.names = FALSE)
+  nm <- colnames(X)[-1]
+  colnames(d2)[2:(ncol(d2) - 1)] <- paste0("x", seq_along(nm))
+  f  <- reformulate(colnames(d2)[2:(ncol(d2) - 1)], response = "y")
+  ctrls <- list(lmeControl(),
+                lmeControl(opt = "optim", maxIter = 200, msMaxIter = 200),
+                lmeControl(opt = "optim", maxIter = 500, msMaxIter = 500, tolerance = 1e-5, returnObject = TRUE))
+  err <- NULL
+  for(ct in ctrls){
+    m <- tryCatch(lme(f, random = ~ 1 | idpers, data = d2, method = "ML", control = ct),
+                  error = function(e){ err <<- conditionMessage(e); NULL })
+    if(!is.null(m)){ names(m$coefficients$fixed) <- c("(Intercept)", nm); return(m) }
+  }
+  message("  fit failed: ", err)
+  NULL
+}
+
+apc_models <- list("age + period"          = list(with_period = TRUE,  cohort = "none"),
+                   "age + cohort"          = list(with_period = FALSE, cohort = "factor"),
+                   "age + period + cohort curvature" = list(with_period = TRUE,  cohort = "curvature"))
+
+apc_res <- list(); apc_period <- list(); apc_cohort <- list()
+for(l in unique(apc_df$label)){
   dd <- apc_df %>% filter(label == l) %>% tidyr::drop_na(age_g, cohort_g) %>%
     dplyr::mutate(age_g = droplevels(age_g), cohort_g = droplevels(cohort_g), period = droplevels(period))
-  bind_rows(lapply(names(mods), function(mn)
-    cbind(label = l, model = mn, n_obs = nrow(dd), n_women = n_distinct(dd$idpers), fit_aic(dd, mods[[mn]]))))
-})) %>%
+  for(mn in names(apc_models)){
+    message(l, " | ", mn)
+    dz <- apc_design(dd, apc_models[[mn]]$with_period, apc_models[[mn]]$cohort)
+    m  <- fit_apc(dd, dz$X)
+    apc_res[[paste(l, mn)]] <- data.frame(label = l, model = mn, n_obs = nrow(dd), n_women = n_distinct(dd$idpers),
+                                          df = if(is.null(m)) NA_real_ else attr(logLik(m), "df"),
+                                          AIC = if(is.null(m)) NA_real_ else AIC(m))
+    # effects from the full model (period + cohort curvature)
+    if(mn == "age + period + cohort curvature" && !is.null(m)){
+      b <- fixef(m); V <- m$varFix; dimnames(V) <- list(names(b), names(b))
+      pn <- grep("^period", names(b), value = TRUE)
+      apc_period[[l]] <- rbind(data.frame(label = l, year = levels(dd$period)[1], est = 0, lwb = 0, upb = 0),
+                               data.frame(label = l, year = sub("^period", "", pn), est = b[pn],
+                                          lwb = b[pn] - 1.96 * sqrt(diag(V)[pn]),
+                                          upb = b[pn] + 1.96 * sqrt(diag(V)[pn])))
+      cn <- intersect(colnames(dz$cmat), names(b))
+      if(length(cn) > 0){
+        C  <- dz$cmat[, cn, drop = FALSE]
+        se <- sqrt(rowSums((C %*% V[cn, cn, drop = FALSE]) * C))
+        apc_cohort[[l]] <- data.frame(label = l, cohort = levels(dd$cohort_g), est = drop(C %*% b[cn]),
+                                      se = se, lwb = drop(C %*% b[cn]) - 1.96 * se, upb = drop(C %*% b[cn]) + 1.96 * se)
+      }
+    }
+  }
+}
+apc_res <- bind_rows(apc_res) %>%
   group_by(label) %>%
   dplyr::mutate(dAIC = AIC - min(AIC, na.rm = TRUE),
                 weight = exp(-dAIC / 2) / sum(exp(-dAIC / 2), na.rm = TRUE)) %>%
@@ -158,3 +210,35 @@ p_apc <- ggplot(apc_res, aes(dAIC, label, fill = model)) +
   theme_bw() + theme(legend.position = "bottom")
 print(p_apc)
 ggsave("explore/shp_explore_apc_aic.png", p_apc, width = 9, height = 8, dpi = 150, bg = "white")
+
+## ---- 6. estimated period and cohort effects (model age + period + cohort) ----
+# Period: difference vs the first year (age and cohort curvature held fixed). With the linear cohort
+#         trend removed, any linear generational drift is, by construction, inside the period effect.
+# Cohort: deviation of each birth band from a straight line (curvature only) -- NOT the full cohort
+#         effect. A flat line at 0 means no non-linear generational pattern.
+period_df <- bind_rows(apc_period) %>% dplyr::mutate(year = as.numeric(year)) %>%
+  left_join(shp_vars %>% dplyr::select(label, group), by = "label")
+p_period <- ggplot(period_df, aes(year, est)) +
+  geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
+  geom_ribbon(aes(ymin = lwb, ymax = upb, fill = group), alpha = 0.2) +
+  geom_line(aes(colour = group)) + geom_point(aes(colour = group), size = 1) +
+  facet_wrap(~label, ncol = 3, scales = "free_y") +
+  labs(x = NULL, y = "Period effect vs first year (answer scale 0-10), 95% CI") +
+  theme_bw() + theme(legend.position = "none")
+print(p_period)
+ggsave("explore/shp_explore_period_effects.png", p_period, width = 11, height = 10, dpi = 150, bg = "white")
+
+cohort_df <- bind_rows(apc_cohort) %>%
+  dplyr::mutate(cohort = factor(cohort, levels = unique(cohort))) %>%
+  left_join(shp_vars %>% dplyr::select(label, group), by = "label")
+p_cohort <- ggplot(cohort_df, aes(cohort, est, group = label)) +
+  geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
+  geom_ribbon(aes(ymin = lwb, ymax = upb, fill = group), alpha = 0.2) +
+  geom_line(aes(colour = group)) + geom_point(aes(colour = group), size = 1) +
+  facet_wrap(~label, ncol = 3, scales = "free_y") +
+  labs(x = "Birth cohort (5-year bands)", y = "Cohort curvature (deviation from linear trend), 95% CI") +
+  theme_bw() + theme(legend.position = "none", axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 6))
+print(p_cohort)
+ggsave("explore/shp_explore_cohort_effects.png", p_cohort, width = 11, height = 10, dpi = 150, bg = "white")
+write.csv(period_df, "explore/shp_explore_period_effects.csv", row.names = FALSE)
+write.csv(cohort_df, "explore/shp_explore_cohort_effects.csv", row.names = FALSE)
