@@ -151,7 +151,7 @@
 \node[parea,minimum width=\ppw cm,minimum height=\pph cm] (pop) at ($(bigbox.west |- bigbox.center)+(-\popdx cm,0)$) {};
 \pdeco{pop}{National population}{Time}{Pop. size}
 \begin{scope}[shift={(pop.south west)},xscale={\ppw/\pw},yscale={\pph/\ph}]
-  \draw[a50] (0.05,0.35) .. controls (1,0.5) and (2,0.8) .. (\pw-0.05,1.1);
+  \draw[a50] (0.05,0.6) .. controls (1,0.7) and (2,0.9) .. (\pw-0.05,1.1);   % starts higher (+0.25), ends at the same height
 \end{scope}
 
 \node[box,draw=none,fill=black!6,rounded corners=0pt,text width=2.7cm,align=left,font=\fontsize{5}{6}\selectfont,inner sep=4pt,right=\cfdx cm of ne,yshift=\cfdy cm] (cf)
