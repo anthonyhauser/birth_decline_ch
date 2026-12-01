@@ -100,7 +100,7 @@
 % season: seasonal sine (3 seasons), no trend
 \begin{scope}[shift={(se.south west)}]
   \draw[a50] plot[domain=0.05:\pw-0.05,samples=100,smooth]
-    (\x,{0.75+0.3*sin(3*\x/\pw*360)});
+    (\x,{0.75+0.22*sin(3*\x/\pw*360)});
 \end{scope}
 % shift in childbearing age: same fertility curve, shifted horizontally
 % (centres/width are fractions of \pw, so both curves always fit entirely in the plot)
@@ -140,7 +140,7 @@
 \begin{scope}[shift={(ne.south west)}]
   % expected line only
   \draw[agg,dashed] plot[domain=0.05:\pw-0.05,samples=100,smooth]
-    (\x,{0.7+0.1*\x+0.11*sin(3*\x/\pw*360)});
+    (\x,{0.9*(0.6+0.35*((\x-0.05)/(\pw-0.1))+0.15*((\x-0.05)/(\pw-0.1))^2)*(1+0.12*sin(3*\x/\pw*360))});   % = population curve x season factor
 \end{scope}
 
 % ====================================================================
