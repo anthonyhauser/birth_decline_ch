@@ -1,4 +1,4 @@
-% Method schematic (version 3, short): Input -> Model decomposition -> Expected births only (no municipal/excess parts).
+% Method schematic (version 3, short): Input -> Model decomposition -> Expected births -> National excess/deficit (no municipal parts).
 % Compile standalone from the manuscript folder:  pdflatex method_schematic3_short.tex
 %
 % HOW TO MOVE THINGS
@@ -164,6 +164,28 @@
 
 
 
+
+% ====================================================================
+% 5. National excess/deficit (below, a bit right)
+% ====================================================================
+\coordinate (row2) at ($(nb |- ne-x.south)+(0,-\rowdy cm)$);   % lower row stays centred on National births
+\node[parea,anchor=north,minimum height=\nexph cm] (nex) at ([xshift=2.4cm]row2) {};
+\pdeco[9pt]{nex}{National excess/deficit of births}{Time}{Excess/deficit}
+\begin{scope}[shift={(nex.south west)},yscale={\nexph/\ph}]
+  \def\obsx{0.7875-0.0583*\x+0.14*sin(3*\x/\pw*360)}      % observed
+  \def\expx{0.6125+0.0583*\x+0.11*sin(3*\x/\pw*360)}      % expected
+  \draw[zero] (0,{\ph/2})--(\pw,{\ph/2});
+  \node[sub,anchor=east] at (0,{\ph/2}) {0};
+  % excess/deficit = observed - expected (x2.5 for visibility)
+  \draw[agg] plot[domain=0.05:\pw-0.05,samples=100,smooth]
+    (\x,{\ph/2+2.5*((\obsx)-(\expx))});
+\end{scope}
+% its box, drawn now 
+\begin{scope}[on background layer]
+  \coordinate (nex-yr) at ($(nex)!-1!(nex-y.north |- nex)$);
+  \node[box,fill=rFill,draw=rEdge,fit=(nex-yr)(nex-y)(nex-t)(nex-x)(nex),inner xsep=3pt,inner ysep=\bsep] (nex-box) {};
+\end{scope}
+
 % ====================================================================
 % boxes around single plots (title + axis labels included). Add/remove a line to toggle one.
 % ====================================================================
@@ -228,6 +250,26 @@
 % population -> expected births: down from the bottom of Population, then right into Expected births
 \draw[flow,rounded corners=8pt] ($(pop-box.south)+(0,-\agap)$) |- ($(ne-box.west)+(-\agap,0)$);
 
+
+% population -> expected births: down from the bottom of Population, then right into Expected births
+\draw[flow,rounded corners=8pt] ($(pop-box.south)+(0,-\agap)$) |- ($(ne-box.west)+(-\agap,0)$);
+
+% observed births -> national excess/deficit: out to the right, down the right of the
+% model box / text box (routeR), then left into the box
+\coordinate (routeR) at ($(bigbox.east)+(0.4cm,0)$);   % vertical run: clear of the model box (and the text box)
+\coordinate (nexE) at ($(nex-box.north)+(-\adx,\agap)$);   % common arrival point on National excess/deficit
+\coordinate (nexJ) at ($(nexE)+(0,\jdy cm)$);   % the two arrows JOIN here, then one short arrow goes down to nexE
+\coordinate (oS) at ($(nb-box.east)+(\agap,0)$);
+% horizontal -> vertical -> diagonal: (obsP) is where the vertical run ends and the diagonal starts
+\coordinate (obsP) at ($(routeR |- nexJ)+(0,0.5cm)$);   % 0.5cm = height of the diagonal part
+\draw[flow,-,rounded corners=8pt] (oS) -- (oS -| routeR) -- (obsP) -- (nexJ);   % no head: it joins the other arrow
+\draw[flow] (nexJ) -- (nexE);                                  % common final arrow
+
+% expected births -> national / municipality-level
+\draw[flow,-] ($(ne-box.south)+(0.4cm,-\agap)$)  -- (nexJ);
+% comment on the common final arrow: right of it, just before it arrives, two lines (width-limited)
+\node[anchor=west,inner sep=0pt,align=left,text width=1.4cm,font=\tiny\itshape,text=black!65]
+  at ($(nexJ)!0.5!(nexE)+(6pt,0)$) {compared to observed births};
 
 % section label "Input": just left of the top of the Observed births box
 \node[font=\scriptsize\bfseries,text=tNavy,anchor=north east] (inp) at ($(nb-box.north west)+(-0.15cm,0)$) {Input};
