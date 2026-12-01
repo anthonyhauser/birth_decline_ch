@@ -15,14 +15,15 @@ shp_vars <- tibble::tribble(
   "pp21", "Gender attitudes",             "Personally penalized",
   "pp22", "Gender attitudes",             "In favour of measures",
   # (pp23 "Personal action" left out: 3 gender variables kept)
+  # Family preferences/opinions (pd82, pd90-pd95): commented out below; remove the "# " to add them back.
   "pd80", "Children wanted",              "Total number of children wanted",
-  "pd82", "Family preferences/opinions",  "Ideal family size",
-  "pd90", "Family preferences/opinions",  "Marriage is an outdated institution",
-  "pd91", "Family preferences/opinions",  "Job preserves independence",
-  "pd92", "Family preferences/opinions",  "Child suffers with working mother",
-  "pd93", "Family preferences/opinions",  "Child suffers with unmarried parents",
-  "pd94", "Family preferences/opinions",  "Happiness of child with single parent",
-  "pd95", "Family preferences/opinions",  "Happiness of child with same-sex parents"
+  # "pd82", "Family preferences/opinions",  "Ideal family size",
+  # "pd90", "Family preferences/opinions",  "Marriage is an outdated institution",
+  # "pd91", "Family preferences/opinions",  "Job preserves independence",
+  # "pd92", "Family preferences/opinions",  "Child suffers with working mother",
+  # "pd93", "Family preferences/opinions",  "Child suffers with unmarried parents",
+  # "pd94", "Family preferences/opinions",  "Happiness of child with single parent",
+  # "pd95", "Family preferences/opinions",  "Happiness of child with same-sex parents"
 )
 
 ## ---- women aged 15-50 at the interview, long format -------------------------
@@ -222,11 +223,11 @@ p_period <- ggplot(period_df, aes(year, est)) +
   geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
   geom_ribbon(aes(ymin = lwb, ymax = upb, fill = group), alpha = 0.2) +
   geom_line(aes(colour = group)) + geom_point(aes(colour = group), size = 1) +
-  facet_wrap(~label, ncol = 3, scales = "free_y") +
+  facet_wrap(~label, ncol = 2, scales = "free_y") +
   labs(x = NULL, y = "Period effect vs first year (answer scale 0-10), 95% CI") +
   theme_bw() + theme(legend.position = "none")
 print(p_period)
-ggsave("explore/shp_explore_period_effects.png", p_period, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave("explore/shp_explore_period_effects.png", p_period, width = 9, height = 6, dpi = 150, bg = "white")
 
 cohort_df <- bind_rows(apc_cohort) %>%
   dplyr::mutate(cohort = factor(cohort, levels = unique(cohort))) %>%
@@ -235,10 +236,10 @@ p_cohort <- ggplot(cohort_df, aes(cohort, est, group = label)) +
   geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
   geom_ribbon(aes(ymin = lwb, ymax = upb, fill = group), alpha = 0.2) +
   geom_line(aes(colour = group)) + geom_point(aes(colour = group), size = 1) +
-  facet_wrap(~label, ncol = 3, scales = "free_y") +
+  facet_wrap(~label, ncol = 2, scales = "free_y") +
   labs(x = "Birth cohort (5-year bands)", y = "Cohort curvature (deviation from linear trend), 95% CI") +
   theme_bw() + theme(legend.position = "none", axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 6))
 print(p_cohort)
-ggsave("explore/shp_explore_cohort_effects.png", p_cohort, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave("explore/shp_explore_cohort_effects.png", p_cohort, width = 9, height = 6, dpi = 150, bg = "white")
 write.csv(period_df, "explore/shp_explore_period_effects.csv", row.names = FALSE)
 write.csv(cohort_df, "explore/shp_explore_cohort_effects.csv", row.names = FALSE)
