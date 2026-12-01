@@ -104,3 +104,57 @@ eff_df <- long_df %>%
             by = "label")
 print(as.data.frame(eff_df))
 write.csv(eff_df, "explore/shp_explore_within_between.csv", row.names = FALSE)
+
+## ---- 5. age + period + cohort: three models compared with AIC ---------------
+# For each variable (continuous answer, linear mixed model with a random intercept per woman,
+# fitted by maximum likelihood so that AICs of different fixed effects are comparable):
+#   M1 "age + period"            : age group + calendar year
+#   M2 "age + cohort"            : age group + birth cohort
+#   M3 "age + period + cohort"   : all three; because cohort = year - age, some columns are
+#                                  redundant -> they are dropped (QR), i.e. only the identifiable
+#                                  (non-linear) part of the cohort effect is kept
+# Lower AIC = better. dAIC = AIC - best AIC of that variable; weight = Akaike weight.
+# Age: 5-year groups; period: year (factor); cohort: 5-year birth bands.
+library(nlme)
+
+apc_df <- long_df %>%
+  dplyr::mutate(age_g    = cut(age, seq(15, 50, 5), include.lowest = TRUE),
+                period   = factor(year),
+                cohort_g = cut(birth_year, seq(1945, 2010, 5)))
+
+fit_aic <- function(dd, rhs){
+  X <- model.matrix(rhs, dd)                       # intercept, then the terms in the given order
+  X <- X[, qr(X)$pivot[seq_len(qr(X)$rank)], drop = FALSE]    # drop redundant columns
+  X <- X[, order(match(colnames(X), colnames(model.matrix(rhs, dd)))), drop = FALSE]
+  colnames(X) <- paste0("x", seq_len(ncol(X)))
+  d2 <- data.frame(y = dd$value, X[, -1, drop = FALSE], idpers = dd$idpers)
+  f  <- reformulate(colnames(d2)[2:(ncol(d2) - 1)], response = "y")
+  m  <- tryCatch(lme(f, random = ~ 1 | idpers, data = d2, method = "ML"), error = function(e) NULL)
+  if(is.null(m)) return(data.frame(df = NA_real_, AIC = NA_real_))
+  data.frame(df = attr(logLik(m), "df"), AIC = AIC(m))
+}
+mods <- list("age + period"          = ~ age_g + period,
+             "age + cohort"          = ~ age_g + cohort_g,
+             "age + period + cohort" = ~ age_g + period + cohort_g)
+
+apc_res <- bind_rows(lapply(unique(apc_df$label), function(l){
+  dd <- apc_df %>% filter(label == l) %>% tidyr::drop_na(age_g, cohort_g) %>%
+    dplyr::mutate(age_g = droplevels(age_g), cohort_g = droplevels(cohort_g), period = droplevels(period))
+  bind_rows(lapply(names(mods), function(mn)
+    cbind(label = l, model = mn, n_obs = nrow(dd), n_women = n_distinct(dd$idpers), fit_aic(dd, mods[[mn]]))))
+})) %>%
+  group_by(label) %>%
+  dplyr::mutate(dAIC = AIC - min(AIC, na.rm = TRUE),
+                weight = exp(-dAIC / 2) / sum(exp(-dAIC / 2), na.rm = TRUE)) %>%
+  ungroup() %>%
+  left_join(shp_vars %>% dplyr::select(label, group), by = "label")
+print(as.data.frame(apc_res %>% dplyr::mutate(dplyr::across(c(AIC, dAIC, weight), ~ round(.x, 2)))))
+write.csv(apc_res, "explore/shp_explore_apc_aic.csv", row.names = FALSE)
+
+p_apc <- ggplot(apc_res, aes(dAIC, label, fill = model)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
+  facet_grid(group ~ ., scales = "free_y", space = "free_y") +
+  labs(x = "AIC - best AIC of the variable (0 = best model)", y = NULL, fill = NULL) +
+  theme_bw() + theme(legend.position = "bottom")
+print(p_apc)
+ggsave("explore/shp_explore_apc_aic.png", p_apc, width = 9, height = 8, dpi = 150, bg = "white")
