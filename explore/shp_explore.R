@@ -237,7 +237,7 @@ p_cohort <- ggplot(cohort_df, aes(cohort, est, group = label)) +
   geom_line(aes(colour = group)) + geom_point(aes(colour = group), size = 1) +
   facet_wrap(~label, ncol = 3, scales = "free_y") +
   labs(x = "Birth cohort (5-year bands)", y = "Cohort curvature (deviation from linear trend), 95% CI") +
-  theme_bw() + theme(legend.position = "none", axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 6))
+  theme_bw() + theme(legend.position = "none", axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 8))
 print(p_cohort)
 ggsave("explore/shp_explore_cohort_effects.png", p_cohort, width = 11, height = 10, dpi = 150, bg = "white")
 write.csv(period_df, "explore/shp_explore_period_effects.csv", row.names = FALSE)
