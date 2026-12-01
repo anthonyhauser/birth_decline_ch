@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.2.26)  1 DEC 2026 10:40
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.2.26)  1 DEC 2026 10:43
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -558,17 +558,17 @@ L3 programming layer <2025-12-24>
  ***********
  ) 
 Here is how much of TeX's memory you used:
- 15418 strings out of 467871
- 314051 string characters out of 5432322
- 761834 words of memory out of 5000000
- 44021 multiletter control sequences out of 15000+600000
+ 15324 strings out of 467871
+ 312086 string characters out of 5432322
+ 761850 words of memory out of 5000000
+ 43927 multiletter control sequences out of 15000+600000
  641831 words of font info for 58 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  117i,8n,121p,430b,984s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/TEMP/MiKTeX2/fonts/type1/public/amsfonts/cm/cmsy5.pfb><C:/TEMP/MiKTeX2/fo
 nts/type1/urw/helvetic/uhvb8a.pfb><C:/TEMP/MiKTeX2/fonts/type1/urw/helvetic/uhv
 r8a.pfb><C:/TEMP/MiKTeX2/fonts/type1/urw/helvetic/uhvro8a.pfb>
-Output written on method_schematic3_short.pdf (1 page, 50016 bytes).
+Output written on method_schematic3_short.pdf (1 page, 50043 bytes).
 PDF statistics:
  30 PDF objects out of 1000 (max. 8388607)
  0 named destinations out of 1000 (max. 500000)
