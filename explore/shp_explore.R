@@ -28,11 +28,14 @@ shp_vars <- tibble::tribble(
 ## ---- women aged 15-50 at the interview, long format -------------------------
 long_df <- p_df %>%
   filter(sex == "woman", age >= 15, age <= 50) %>%
-  dplyr::select(idpers, year, all_of(shp_vars$var)) %>%
-  tidyr::pivot_longer(-c(idpers, year), names_to = "var", values_to = "value") %>%
+  dplyr::select(idpers, year, age, all_of(shp_vars$var)) %>%
+  tidyr::pivot_longer(-c(idpers, year, age), names_to = "var", values_to = "value") %>%
   filter(!is.na(value)) %>%
   dplyr::mutate(value = as.numeric(value)) %>%
-  left_join(shp_vars, by = "var")
+  left_join(shp_vars, by = "var") %>%
+  dplyr::mutate(birth_year = year - age,
+                cohort = cut(birth_year, c(1948, 1969, 1979, 1989, 2010),
+                             labels = c("1949-69", "1970-79", "1980-89", "1990+")))
 
 ## ---- 1. number of answers per year (to see where the data are thin) ---------
 n_df <- long_df %>% count(group, label, year)
@@ -58,3 +61,46 @@ p_mean <- ggplot(mean_df, aes(year, mean, colour = label, fill = label)) +
   theme_bw() + theme(legend.position = "bottom")
 print(p_mean)
 ggsave("explore/shp_explore_mean.png", p_mean, width = 9, height = 10, dpi = 150, bg = "white")
+
+## ---- 3. generational (cohort) or temporal (period)? -------------------------
+# Mean by birth cohort. Read the two plots together:
+#  * lines of the cohorts on top of each other when x = YEAR      -> PERIOD effect (everybody changes together)
+#  * lines of the cohorts on top of each other when x = AGE       -> AGE effect
+#  * parallel lines at different levels (flat over year)          -> COHORT (generational) effect
+# (age = year - birth year, so the three cannot be separated formally; this is a diagnostic.)
+coh_df <- long_df %>%
+  group_by(group, label, cohort, year) %>%
+  dplyr::summarise(n = n(), age = mean(age), mean = mean(value), .groups = "drop") %>%
+  filter(n >= 30)
+for(g in unique(coh_df$group)){
+  p_year <- coh_df %>% filter(group == g) %>%
+    ggplot(aes(year, mean, colour = cohort)) + geom_line() + geom_point(size = 1.2) +
+    facet_wrap(~label, scales = "free_y") + theme_bw() +
+    labs(title = paste(g, "- by birth cohort, x = calendar year"), x = NULL, y = "Mean", colour = "Birth cohort")
+  p_age <- coh_df %>% filter(group == g) %>%
+    ggplot(aes(age, mean, colour = cohort)) + geom_line() + geom_point(size = 1.2) +
+    facet_wrap(~label, scales = "free_y") + theme_bw() +
+    labs(title = paste(g, "- by birth cohort, x = age"), x = "Age (mean in the cell)", y = "Mean", colour = "Birth cohort")
+  pp <- cowplot::plot_grid(p_year, p_age, ncol = 1)
+  print(pp)
+  ggsave(paste0("explore/shp_explore_cohort_", gsub("[^A-Za-z]+", "_", g), ".png"),
+         pp, width = 10, height = 9, dpi = 150, bg = "white")
+}
+
+## ---- 4. within-person change vs difference between generations --------------
+# within  : slope of the answer on calendar year, using only changes WITHIN each woman (period + ageing)
+# between : slope of the woman's average answer on her birth year (older vs younger generations)
+# both per 10 years. If |between| is large and |within| small -> generational; the reverse -> temporal.
+eff_df <- long_df %>%
+  group_by(label, idpers) %>% filter(n() >= 2) %>%
+  dplyr::mutate(value_w = value - mean(value), year_w = year - mean(year)) %>% ungroup() %>%
+  group_by(label) %>%
+  dplyr::summarise(within_per_10y = 10 * sum(value_w * year_w) / sum(year_w^2),
+                   n_women = n_distinct(idpers), .groups = "drop") %>%
+  left_join(long_df %>% group_by(label, idpers) %>%
+              dplyr::summarise(m = mean(value), by = mean(birth_year), .groups = "drop") %>%
+              group_by(label) %>%
+              dplyr::summarise(between_per_10y_of_birth = 10 * coef(lm(m ~ by))[2], .groups = "drop"),
+            by = "label")
+print(as.data.frame(eff_df))
+write.csv(eff_df, "explore/shp_explore_within_between.csv", row.names = FALSE)
