@@ -95,7 +95,8 @@
 
 % trend: straight decreasing line
 \begin{scope}[shift={(tr.south west)}]
-  \draw[a50] (0.05,1.2)--(\pw-0.05,0.35);
+  \draw[a50] plot[domain=0.05:\pw-0.05,samples=60,smooth]
+    (\x,{1.05-0.45*(\x/\pw)^3});   % flat at first, steeper decrease at the end
 \end{scope}
 % season: seasonal sine (3 seasons), no trend
 \begin{scope}[shift={(se.south west)}]
@@ -140,7 +141,7 @@
 \begin{scope}[shift={(ne.south west)}]
   % expected line only
   \draw[agg,dashed] plot[domain=0.05:\pw-0.05,samples=100,smooth]
-    (\x,{0.95-0.1*\x+0.11*sin(3*\x/\pw*360)});
+    (\x,{0.7+0.1*\x+0.11*sin(3*\x/\pw*360)});
 \end{scope}
 
 % ====================================================================
