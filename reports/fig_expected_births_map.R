@@ -33,6 +33,14 @@ map_sf <- exp_mun_df %>%
   left_join(new_mun_sf %>% dplyr::mutate(mun_id = as.numeric(mun_id)), by = "mun_id") %>%
   st_as_sf()
 
+# Grey areas = municipalities whose fill is NA: log10 of an expected number of births of 0 (or a
+# missing value) is not finite. They have (almost) no expected births, so give them the lightest
+# colour instead of grey.
+n_bad <- sum(!is.finite(log10(map_sf$n_exp)))
+message(n_bad, " municipalities with 0/NA expected births -> lightest colour")
+min_pos <- min(map_sf$n_exp[map_sf$n_exp > 0], na.rm = TRUE)
+map_sf$n_exp[!is.finite(log10(map_sf$n_exp))] <- min_pos
+
 ## ---- the three biggest cities: dot + leader line + name (same logic/offsets as fig3) ----
 # One colour per city (blue / green / purple: visible on the orange-red fill, colour-blind friendly).
 # The SAME three colours are used for the three curves of "Municipal excess/deficit" in
@@ -58,7 +66,7 @@ city_xy <- new_mun_sf %>%
 fig_exp <- ggplot(map_sf) +
   geom_sf(aes(fill = n_exp), color = NA) +
   scale_fill_gradient(low = "#FBE3C2", high = "#9E2B25", trans = "log10",
-                      guide = "none") +                          # no legend
+                      guide = "none", na.value = "#FBE3C2") +   # no legend; NA = lightest colour (never grey)
   # leader line = white halo underneath + coloured line on top (readable on light and dark fill)
   geom_segment(data = city_xy, aes(x = cx, y = cy, xend = lx, yend = ly),
                inherit.aes = FALSE, linewidth = 3.2, colour = "white") +
