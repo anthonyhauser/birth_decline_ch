@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.30)  1 DEC 2026 09:44
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.11.30)  1 DEC 2026 09:51
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -569,9 +569,9 @@ LaTeX Font Info:    Font shape `OT1/phv/m/n' will be
 LaTeX Font Info:    Font shape `OT1/phv/b/n' will be
 (Font)              scaled to size 6.64998pt on input line 193.
 LaTeX Font Info:    Font shape `OT1/phv/m/it' in size <5> not available
-(Font)              Font shape `OT1/phv/m/sl' tried instead on input line 199.
+(Font)              Font shape `OT1/phv/m/sl' tried instead on input line 209.
 LaTeX Font Info:    Font shape `OT1/phv/m/sl' will be
-(Font)              scaled to size 4.74998pt on input line 199.
+(Font)              scaled to size 4.74998pt on input line 209.
 
 [1
 
@@ -583,10 +583,10 @@ L3 programming layer <2024-01-22>
  ***********
  ) 
 Here is how much of TeX's memory you used:
- 15264 strings out of 476182
- 314492 string characters out of 5795594
- 1957975 words of memory out of 5000000
- 36989 multiletter control sequences out of 15000+600000
+ 15308 strings out of 476182
+ 315068 string characters out of 5795594
+ 1958975 words of memory out of 5000000
+ 37033 multiletter control sequences out of 15000+600000
  572179 words of font info for 54 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
  117i,8n,121p,428b,985s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -594,7 +594,7 @@ Here is how much of TeX's memory you used:
 /share/texlive/texmf-dist/fonts/type1/urw/helvetic/uhvb8a.pfb></usr/share/texli
 ve/texmf-dist/fonts/type1/urw/helvetic/uhvr8a.pfb></usr/share/texlive/texmf-dis
 t/fonts/type1/urw/helvetic/uhvro8a.pfb>
-Output written on method_schematic3_short.pdf (1 page, 47495 bytes).
+Output written on method_schematic3_short.pdf (1 page, 47561 bytes).
 PDF statistics:
  32 PDF objects out of 1000 (max. 8388607)
  20 compressed objects within 1 object stream
