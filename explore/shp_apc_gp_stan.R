@@ -96,7 +96,7 @@ message("max Rhat = ", round(max(sm$rhat, na.rm = TRUE), 3),
 print(fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
                     "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma")))
 
-## ---- curves of the three effects (curvature only: no straight line by construction) ----
+## ---- curvature of the three effects (GP part only: no straight line by construction) ----
 curve_df <- function(dm, name, b, label){
   m <- dm[, grep(paste0("^", name, "\\["), colnames(dm)), drop = FALSE]      # draws x distinct values
   data.frame(effect = label, x = b$ug, est = apply(m, 2, median),
@@ -124,11 +124,50 @@ p <- ggplot(cur, aes(x, est)) +
   geom_ribbon(aes(ymin = lwb, ymax = upb), alpha = 0.2) +
   geom_line() +
   facet_wrap(~effect, scales = "free_x") +
-  labs(x = NULL, y = "Effect on children wanted (curvature), median and 95% CrI",
+  labs(x = NULL, y = "Curvature only (GP part, no straight line), median and 95% CrI",
        caption = if(apc_sim) "red = true curve (straight line removed)" else NULL) +
   theme_bw()
 if(apc_sim) p <- p + geom_line(data = truth, aes(x, true), colour = "red")
 print(p)
 ggsave(paste0("explore/shp_apc_gp_stan_curves", if(apc_sim) "_sim", ".png"), p,
        width = 11, height = 4, dpi = 150, bg = "white")
+## ---- FULL effects: straight line (a1, a2) + GP -----------------------------------------
+# age effect    = a1 * (age - mean age)  + f_age(age)
+# period effect = a2 * (year - mean year) + f_yr(year)
+# cohort effect = f_coh(birth year)                      (the model has no cohort slope)
+# Convention: the straight-line trend that the data cannot split is attributed to age and period
+# (cohort slope = 0). a1, a2 are the identified combinations; read the three curves with this in mind.
+dm2 <- posterior::as_draws_matrix(fit$draws(c("a1", "a2", "f_age", "f_yr", "f_coh")))
+full_curve <- function(name, slope, b, xmean, label){
+  m <- dm2[, grep(paste0("^", name, "\\["), colnames(dm2)), drop = FALSE]
+  if(!is.null(slope)) m <- m + outer(as.vector(dm2[, slope]), b$ug - xmean)
+  data.frame(effect = label, x = b$ug, est = apply(m, 2, median),
+             lwb = apply(m, 2, quantile, 0.025), upb = apply(m, 2, quantile, 0.975))
+}
+full <- bind_rows(full_curve("f_age", "a1", b_age, mean(dat$age), "Age (years)"),
+                  full_curve("f_yr",  "a2", b_yr,  mean(dat$yr),  "Period (calendar year)"),
+                  full_curve("f_coh", NULL, b_coh, 0,             "Cohort (birth year)")) %>%
+  dplyr::mutate(effect = factor(effect, levels(cur$effect)))
+truth_full <- NULL
+if(apc_sim){
+  truth_full <- truth %>% dplyr::mutate(true = true + dplyr::case_when(
+    effect == "Age (years)"            ~ unname(true_a["a1"]) * (x - mean(dat$age)),
+    effect == "Period (calendar year)" ~ unname(true_a["a2"]) * (x - mean(dat$yr)),
+    TRUE ~ 0))
+}
+p_full <- ggplot(full, aes(x, est)) +
+  geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
+  geom_ribbon(aes(ymin = lwb, ymax = upb), alpha = 0.2) +
+  geom_line() +
+  facet_wrap(~effect, scales = "free_x") +
+  labs(x = NULL, y = "Effect on children wanted (centred), median and 95% CrI",
+       caption = paste0("age = a1*age + f(age), period = a2*year + f(year), cohort = f(birth year); ",
+                        "straight-line trend attributed to age and period (cohort slope = 0)",
+                        if(apc_sim) "; red = true curve" else "")) +
+  theme_bw()
+if(apc_sim) p_full <- p_full + geom_line(data = truth_full, aes(x, true), colour = "red")
+print(p_full)
+ggsave(paste0("explore/shp_apc_gp_stan_full_effects", if(apc_sim) "_sim", ".png"), p_full,
+       width = 11, height = 4, dpi = 150, bg = "white")
+
 if(apc_sim) message("true a1 = ", true_a["a1"], ", a2 = ", true_a["a2"], " (compare with the table above)")
