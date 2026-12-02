@@ -13,7 +13,7 @@ shp_vars <- tibble::tribble(
   ~var,   ~group,                         ~label,
   "pp20", "Gender attitudes",             "Women in general penalized",
   "pp21", "Gender attitudes",             "Personally penalized",
-  "pp22", "Gender attitudes",             "In favour of measures",
+  "pp22", "Gender attitudes",             "Favours more steps to promote women",
   # (pp23 "Personal action" left out: 3 gender variables kept)
   # Family preferences/opinions (pd82, pd90-pd95): commented out below; remove the "# " to add them back.
   "pd80", "Children wanted",              "Total number of children wanted",
