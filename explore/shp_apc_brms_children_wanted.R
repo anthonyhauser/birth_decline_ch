@@ -41,7 +41,7 @@ if(startsWith(getwd(), "C:/TEMP") && requireNamespace("cmdstanr", quietly = TRUE
   cands <- list.files("C:/TEMP/.cmdstan", pattern = "^cmdstan-[0-9.]+$", full.names = TRUE)
   if(length(cands) > 0){
     ver <- numeric_version(sub("^cmdstan-", "", basename(cands)))
-    cmdstan_dir <- cands[which.max(ver)]
+    cmdstan_dir <- cands[order(ver, decreasing = TRUE)[1]]
   }
   ok <- !is.na(cmdstan_dir) && tryCatch({ cmdstanr::set_cmdstan_path(cmdstan_dir); TRUE }, error = function(e) FALSE)
   if(ok) backend <- "cmdstanr"
