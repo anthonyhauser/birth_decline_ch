@@ -26,7 +26,15 @@ lscale_settings <- c(short = 0.2, medium = 0.4, long = 0.8)   # prior median of 
 n_women_max <- Inf         # set e.g. 2000 to subsample women and speed up a test run
 k_basis     <- 15          # number of basis functions of each approximate GP
 chains <- 4; iter <- 1500; warmup <- 750
-backend <- if(requireNamespace("cmdstanr", quietly = TRUE)) "cmdstanr" else "rstan"
+# backend: cmdstanr only if CmdStan is really found (as in R/000_setup.R), otherwise rstan
+backend <- "rstan"
+if(requireNamespace("cmdstanr", quietly = TRUE)){
+  ok <- tryCatch({ cmdstanr::cmdstan_path(); TRUE }, error = function(e) FALSE)
+  if(!ok && startsWith(getwd(), "C:/TEMP"))
+    ok <- tryCatch({ cmdstanr::set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.36.0"); TRUE }, error = function(e) FALSE)
+  if(ok) backend <- "cmdstanr"
+}
+message("brms backend: ", backend)
 
 ## ---- data: women 15-50 at the interview, pd80 --------------------------------
 p_df <- readRDS(paste0(code_root_path, "savepoint/cleaned_shp_p_df.RDS"))
@@ -46,10 +54,14 @@ frm <- bf(y ~ gp(age, k = k_basis, c = 5/4) + gp(yr, k = k_basis, c = 5/4) +
               gp(cohort, k = k_basis, c = 5/4) + (1 | idpers))
 
 fit_gp <- function(ls){
+  # brms already has a default lscale prior for EACH gp term (coef), so a global lscale prior is ignored:
+  # set it per term, using the coefficient names that brms itself gives
+  gp_coefs <- get_prior(frm, data = dat) %>% filter(class == "lscale", nzchar(coef)) %>% pull(coef)
   pri <- c(set_prior("normal(0, 1)", class = "sdgp"),                           # amplitude of each GP
-           set_prior(sprintf("lognormal(%f, 0.3)", log(ls)), class = "lscale"),  # lengthscale
            set_prior("normal(0, 1)", class = "sd"),                               # between-women sd
-           set_prior("normal(0, 2)", class = "sigma"))
+           set_prior("normal(0, 2)", class = "sigma"),
+           do.call(c, lapply(gp_coefs, function(cf)                               # lengthscale, per GP term
+             set_prior(sprintf("lognormal(%f, 0.3)", log(ls)), class = "lscale", coef = cf))))
   brm(frm, data = dat, family = gaussian(), prior = pri,
       chains = chains, cores = chains, iter = iter, warmup = warmup, seed = 1,
       backend = backend, control = list(adapt_delta = 0.95),
