@@ -15,7 +15,7 @@
 # Slopes that change a lot between the prior settings are not informed by the data.
 #
 # Run from the project root:  source("explore/shp_apc_brms_children_wanted.R")
-# (needs brms + cmdstanr or rstan; each fit can take several minutes -> fits are cached in savepoint/)
+# (needs brms + cmdstanr with CmdStan in C:/TEMP/.cmdstan; each fit can take several minutes -> fits are cached in savepoint/)
 ################################################################################
 source("R/000_setup.R")
 library(brms)
@@ -27,34 +27,18 @@ n_women_max <- Inf         # set e.g. 2000 to subsample women and speed up a tes
 # switches: set them BEFORE running the script (they are only given a default if they do not exist yet), e.g.
 #   apc_debug <- TRUE ; source("explore/shp_apc_brms_children_wanted.R")
 # apc_debug: TRUE = tiny single-chain run that PRINTS Stan's messages (to see why chains crash)
-# apc_force_backend: e.g. "rstan" to force rstan even when running from C:/TEMP
 if(!exists("apc_debug")) apc_debug <- FALSE
-if(!exists("apc_force_backend")) apc_force_backend <- NULL
 k_basis     <- 15          # number of basis functions of each approximate GP
 chains <- 4; iter <- 1500; warmup <- 750
-# backend: as in R/000_setup.R -- rstan locally (no separate .exe: a group policy blocks programs outside
-# C:/TEMP), cmdstanr only when the project is run from C:/TEMP and CmdStan is found there
-backend <- "rstan"
-cmdstan_dir <- NA_character_
-if(startsWith(getwd(), "C:/TEMP") && requireNamespace("cmdstanr", quietly = TRUE)){
-  # newest CmdStan installed in C:/TEMP/.cmdstan (2.36.0 does not run on this machine; 2.40.0 should)
-  cands <- list.files("C:/TEMP/.cmdstan", pattern = "^cmdstan-[0-9.]+$", full.names = TRUE)
-  if(length(cands) > 0){
-    ver <- numeric_version(sub("^cmdstan-", "", basename(cands)))
-    cmdstan_dir <- cands[order(ver, decreasing = TRUE)[1]]
-  }
-  ok <- !is.na(cmdstan_dir) && tryCatch({ cmdstanr::set_cmdstan_path(cmdstan_dir); TRUE }, error = function(e) FALSE)
-  if(ok) backend <- "cmdstanr"
-  message("CmdStan used: ", cmdstan_dir)
-}
-if(!is.null(apc_force_backend)) backend <- apc_force_backend
+# backend: always CmdStan (newest version installed in C:/TEMP/.cmdstan, i.e. 2.40.0)
+library(cmdstanr)
+cands <- list.files("C:/TEMP/.cmdstan", pattern = "^cmdstan-[0-9.]+$", full.names = TRUE)
+if(length(cands) == 0) stop("No CmdStan found in C:/TEMP/.cmdstan")
+cmdstan_dir <- cands[order(numeric_version(sub("^cmdstan-", "", basename(cands))), decreasing = TRUE)[1]]
+set_cmdstan_path(cmdstan_dir)
+backend <- "cmdstanr"
 if(apc_debug){ n_women_max <- 500; chains <- 1; iter <- 100; warmup <- 50 }
-message("brms backend: ", backend, if(apc_debug) "  [DEBUG run]" else "")
-# CmdStan: brms would put the compiled model (.exe) in R's temp folder, which the group policy blocks.
-# Compile it inside the project instead (like cmdstan_model("stan/...") in the other scripts).
-exe_dir <- file.path(getwd(), "explore", paste0("brms_exe_", ifelse(is.na(cmdstan_dir), "rstan", basename(cmdstan_dir))))   # one folder per CmdStan version -> recompiled
-dir.create(exe_dir, showWarnings = FALSE, recursive = TRUE)
-if(backend == "rstan") library(rstan)
+message("CmdStan used: ", cmdstan_dir, if(apc_debug) "  [DEBUG run]" else "")
 
 ## ---- data: women 15-50 at the interview, pd80 --------------------------------
 p_df <- readRDS(paste0(code_root_path, "savepoint/cleaned_shp_p_df.RDS"))
@@ -85,7 +69,7 @@ fit_gp <- function(ls){
   brm(frm, data = dat, family = gaussian(), prior = pri,
       chains = chains, cores = chains, iter = iter, warmup = warmup, seed = 1,
       backend = backend, control = list(adapt_delta = 0.95),
-      stan_model_args = if(backend == "cmdstanr") list(dir = exe_dir) else list(),
+      stan_model_args = list(dir = exe_dir),
       silent = if(apc_debug) 0 else 1, refresh = if(apc_debug) 10 else 100,
       file = if(apc_debug) NULL else paste0(code_root_path, "savepoint/brms_apc_pd80_lscale_", ls),
       file_refit = "on_change")
