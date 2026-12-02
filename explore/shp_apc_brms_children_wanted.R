@@ -26,15 +26,15 @@ lscale_settings <- c(short = 0.2, medium = 0.4, long = 0.8)   # prior median of 
 n_women_max <- Inf         # set e.g. 2000 to subsample women and speed up a test run
 k_basis     <- 15          # number of basis functions of each approximate GP
 chains <- 4; iter <- 1500; warmup <- 750
-# backend: cmdstanr only if CmdStan is really found (as in R/000_setup.R), otherwise rstan
+# backend: as in R/000_setup.R -- rstan locally (no separate .exe: a group policy blocks programs outside
+# C:/TEMP), cmdstanr only when the project is run from C:/TEMP and CmdStan is found there
 backend <- "rstan"
-if(requireNamespace("cmdstanr", quietly = TRUE)){
-  ok <- tryCatch({ cmdstanr::cmdstan_path(); TRUE }, error = function(e) FALSE)
-  if(!ok && startsWith(getwd(), "C:/TEMP"))
-    ok <- tryCatch({ cmdstanr::set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.36.0"); TRUE }, error = function(e) FALSE)
+if(startsWith(getwd(), "C:/TEMP") && requireNamespace("cmdstanr", quietly = TRUE)){
+  ok <- tryCatch({ cmdstanr::set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.36.0"); TRUE }, error = function(e) FALSE)
   if(ok) backend <- "cmdstanr"
 }
 message("brms backend: ", backend)
+if(backend == "rstan") library(rstan)
 
 ## ---- data: women 15-50 at the interview, pd80 --------------------------------
 p_df <- readRDS(paste0(code_root_path, "savepoint/cleaned_shp_p_df.RDS"))
