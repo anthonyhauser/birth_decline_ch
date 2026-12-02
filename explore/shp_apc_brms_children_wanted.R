@@ -35,16 +35,24 @@ chains <- 4; iter <- 1500; warmup <- 750
 # backend: as in R/000_setup.R -- rstan locally (no separate .exe: a group policy blocks programs outside
 # C:/TEMP), cmdstanr only when the project is run from C:/TEMP and CmdStan is found there
 backend <- "rstan"
+cmdstan_dir <- NA_character_
 if(startsWith(getwd(), "C:/TEMP") && requireNamespace("cmdstanr", quietly = TRUE)){
-  ok <- tryCatch({ cmdstanr::set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.36.0"); TRUE }, error = function(e) FALSE)
+  # newest CmdStan installed in C:/TEMP/.cmdstan (2.36.0 does not run on this machine; 2.40.0 should)
+  cands <- list.files("C:/TEMP/.cmdstan", pattern = "^cmdstan-[0-9.]+$", full.names = TRUE)
+  if(length(cands) > 0){
+    ver <- numeric_version(sub("^cmdstan-", "", basename(cands)))
+    cmdstan_dir <- cands[which.max(ver)]
+  }
+  ok <- !is.na(cmdstan_dir) && tryCatch({ cmdstanr::set_cmdstan_path(cmdstan_dir); TRUE }, error = function(e) FALSE)
   if(ok) backend <- "cmdstanr"
+  message("CmdStan used: ", cmdstan_dir)
 }
 if(!is.null(apc_force_backend)) backend <- apc_force_backend
 if(apc_debug){ n_women_max <- 500; chains <- 1; iter <- 100; warmup <- 50 }
 message("brms backend: ", backend, if(apc_debug) "  [DEBUG run]" else "")
 # CmdStan: brms would put the compiled model (.exe) in R's temp folder, which the group policy blocks.
 # Compile it inside the project instead (like cmdstan_model("stan/...") in the other scripts).
-exe_dir <- file.path(getwd(), "explore", "brms_exe")
+exe_dir <- file.path(getwd(), "explore", paste0("brms_exe_", ifelse(is.na(cmdstan_dir), "rstan", basename(cmdstan_dir))))   # one folder per CmdStan version -> recompiled
 dir.create(exe_dir, showWarnings = FALSE, recursive = TRUE)
 if(backend == "rstan") library(rstan)
 

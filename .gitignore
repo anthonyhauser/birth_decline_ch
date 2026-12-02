@@ -17,4 +17,4 @@ savepoint/*
 !savepoint/cleaned2025_cluster_df.RData
 cluster/outfiles/
 
-explore/brms_exe/
+explore/brms_exe*/
