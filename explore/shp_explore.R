@@ -11,10 +11,11 @@ p_df <- readRDS(paste0(code_root_path, "savepoint/cleaned_shp_p_df.RDS"))
 ## ---- variables kept (group / label) -----------------------------------------
 shp_vars <- tibble::tribble(
   ~var,   ~group,                         ~label,
-  "pp20", "Gender attitudes",             "Women in general penalized",
-  "pp21", "Gender attitudes",             "Personally penalized",
-  "pp22", "Gender attitudes",             "Favours more steps to promote women",
-  # (pp23 "Personal action" left out: 3 gender variables kept)
+  "pp20", "Gender attitudes",             "Women penalized in Switzerland",    # 0 not at all penalized .. 10 strongly: "...in Switzerland women are penalized compared with men in certain areas"
+  "pp21", "Gender attitudes",             "Personally penalized vs opposite sex",    # 0 .. 10: "Do you, in your everyday life, feel penalized compared with the opposite sex"
+  "pp22", "Gender attitudes",             "Favours more steps to promote women",    # 0 not at all in favour .. 10 totally: "...Switzerland taking more steps to ensure the promotion of women"
+  # (pp23 "Personal action" left out: 3 gender variables kept; 0 not at all possible .. 10 totally possible:
+  #  "In your own relationships with the opposite sex ... something can be done to increase equality")
   # Family preferences/opinions (pd82, pd90-pd95): commented out below; remove the "# " to add them back.
   "pd80", "Children wanted",              "Total number of children wanted",
   # "pd82", "Family preferences/opinions",  "Ideal family size",
