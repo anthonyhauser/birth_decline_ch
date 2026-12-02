@@ -16,7 +16,7 @@ if(sim_cluster){
   if(use_cmdstanr){
     library(cmdstanr)
     cmdstan_path()
-    if(startsWith(getwd(), "C:/TEMP")) set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.36.0")
+    if(startsWith(getwd(), "C:/TEMP")) set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.40.0")
   } else {
     library(rstan)
   }
