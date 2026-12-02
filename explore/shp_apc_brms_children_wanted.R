@@ -24,8 +24,12 @@ library(brms)
 lscale_settings <- c(short = 0.2, medium = 0.4, long = 0.8)   # prior median of the GP lengthscale, as a
                                                                # fraction of the range of each variable
 n_women_max <- Inf         # set e.g. 2000 to subsample women and speed up a test run
-debug <- FALSE             # TRUE: tiny single-chain run that PRINTS Stan's messages (to see why chains crash)
-force_backend <- NULL      # e.g. "rstan" to force rstan even when running from C:/TEMP
+# switches: set them BEFORE running the script (they are only given a default if they do not exist yet), e.g.
+#   apc_debug <- TRUE ; source("explore/shp_apc_brms_children_wanted.R")
+# apc_debug: TRUE = tiny single-chain run that PRINTS Stan's messages (to see why chains crash)
+# apc_force_backend: e.g. "rstan" to force rstan even when running from C:/TEMP
+if(!exists("apc_debug")) apc_debug <- FALSE
+if(!exists("apc_force_backend")) apc_force_backend <- NULL
 k_basis     <- 15          # number of basis functions of each approximate GP
 chains <- 4; iter <- 1500; warmup <- 750
 # backend: as in R/000_setup.R -- rstan locally (no separate .exe: a group policy blocks programs outside
@@ -35,9 +39,9 @@ if(startsWith(getwd(), "C:/TEMP") && requireNamespace("cmdstanr", quietly = TRUE
   ok <- tryCatch({ cmdstanr::set_cmdstan_path("C:/TEMP/.cmdstan/cmdstan-2.36.0"); TRUE }, error = function(e) FALSE)
   if(ok) backend <- "cmdstanr"
 }
-if(!is.null(force_backend)) backend <- force_backend
-if(debug){ n_women_max <- 500; chains <- 1; iter <- 100; warmup <- 50 }
-message("brms backend: ", backend, if(debug) "  [DEBUG run]" else "")
+if(!is.null(apc_force_backend)) backend <- apc_force_backend
+if(apc_debug){ n_women_max <- 500; chains <- 1; iter <- 100; warmup <- 50 }
+message("brms backend: ", backend, if(apc_debug) "  [DEBUG run]" else "")
 # CmdStan: brms would put the compiled model (.exe) in R's temp folder, which the group policy blocks.
 # Compile it inside the project instead (like cmdstan_model("stan/...") in the other scripts).
 exe_dir <- file.path(getwd(), "explore", "brms_exe")
@@ -74,8 +78,8 @@ fit_gp <- function(ls){
       chains = chains, cores = chains, iter = iter, warmup = warmup, seed = 1,
       backend = backend, control = list(adapt_delta = 0.95),
       stan_model_args = if(backend == "cmdstanr") list(dir = exe_dir) else list(),
-      silent = if(debug) 0 else 1, refresh = if(debug) 10 else 100,
-      file = if(debug) NULL else paste0(code_root_path, "savepoint/brms_apc_pd80_lscale_", ls),
+      silent = if(apc_debug) 0 else 1, refresh = if(apc_debug) 10 else 100,
+      file = if(apc_debug) NULL else paste0(code_root_path, "savepoint/brms_apc_pd80_lscale_", ls),
       file_refit = "on_change")
 }
 fits <- lapply(lscale_settings, fit_gp)
