@@ -85,7 +85,7 @@ get_effects <- function(fit, setting){
   out <- lapply(names(terms), function(tm){
     x  <- terms[[tm]]
     nd <- base[rep(1, length(x)), ]; nd[[tm]] <- x
-    ep <- posterior_epred(fit, newdata = nd, re_formula = NA, ndraws = 300)   # draws x grid
+    ep <- posterior_epred(fit, newdata = nd, re_formula = NA, ndraws = min(300, brms::ndraws(fit)))   # draws x grid
     ep <- ep - rowMeans(ep)                                                    # centred curve per draw
     xc <- x - mean(x)
     slope <- as.vector(ep %*% xc) / sum(xc^2)                                  # straight-line slope per draw
