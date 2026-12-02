@@ -34,6 +34,10 @@ if(startsWith(getwd(), "C:/TEMP") && requireNamespace("cmdstanr", quietly = TRUE
   if(ok) backend <- "cmdstanr"
 }
 message("brms backend: ", backend)
+# CmdStan: brms would put the compiled model (.exe) in R's temp folder, which the group policy blocks.
+# Compile it inside the project instead (like cmdstan_model("stan/...") in the other scripts).
+exe_dir <- file.path(getwd(), "explore", "brms_exe")
+dir.create(exe_dir, showWarnings = FALSE, recursive = TRUE)
 if(backend == "rstan") library(rstan)
 
 ## ---- data: women 15-50 at the interview, pd80 --------------------------------
@@ -65,6 +69,7 @@ fit_gp <- function(ls){
   brm(frm, data = dat, family = gaussian(), prior = pri,
       chains = chains, cores = chains, iter = iter, warmup = warmup, seed = 1,
       backend = backend, control = list(adapt_delta = 0.95),
+      stan_model_args = if(backend == "cmdstanr") list(dir = exe_dir) else list(),
       file = paste0(code_root_path, "savepoint/brms_apc_pd80_lscale_", ls), file_refit = "on_change")
 }
 fits <- lapply(lscale_settings, fit_gp)
