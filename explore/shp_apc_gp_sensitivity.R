@@ -89,7 +89,7 @@ run_one <- function(v, ell_med, method, dat, bases){
   if(method == "conditioning") stan_data <- c(stan_data, list(C_age = b$age$C, C_yr = b$yr$C, C_coh = b$coh$C))
   fit <- mods[[method]]$sample(data = stan_data, chains = chains, parallel_chains = chains,
                     iter_warmup = iter_warmup, iter_sampling = iter_sampling,
-                    adapt_delta = 0.95, max_treedepth = 12, refresh = 0, seed = 1)
+                    adapt_delta = 0.99, max_treedepth = 12, refresh = 0, seed = 1)
   dm <- posterior::as_draws_matrix(fit$draws(c("a1", "a2", "f_age", "f_yr", "f_coh", "net_age", "net_yr", "net_coh")))
   get <- function(name) dm[, grep(paste0("^", name, "\\["), colnames(dm)), drop = FALSE]
   a1 <- as.vector(dm[, "a1"]); a2 <- as.vector(dm[, "a2"])

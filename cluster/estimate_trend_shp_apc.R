@@ -93,7 +93,7 @@ stan_file = ifelse(method == "projection", "stan/apc_gp_constrained.stan", "stan
 mod = cmdstan_model(paste0(code_root_path, stan_file), dir = wd)
 fit = mod$sample(data = stan_data, chains = chains, parallel_chains = chains,
                  iter_warmup = iter_warmup, iter_sampling = iter_sampling,
-                 adapt_delta = 0.95, max_treedepth = 12, refresh = 100, seed = 1)
+                 adapt_delta = 0.99, max_treedepth = 12, refresh = 100, seed = 1)
 
 ##########################################
 #Diagnostics
