@@ -126,6 +126,11 @@ ll_woman = round(ll_woman, 4)
 ll_woman_chain = rep(1:dim(arr)[2], each = length(it_keep))          # chain of each retained draw (for r_eff)
 woman_id = unique(dat$idpers)                                         # woman of each column
 rm(arr)
+
+# all draws of all parameters, except the two big per-woman blocks (z_u and ll_woman, ~9000 columns each):
+# a compact version of the fit (about 330 columns x 2000 draws); columns .chain .iteration .draw identify the draw
+vars_keep = setdiff(fit$metadata()$stan_variables, c("z_u", "ll_woman"))
+draws_all = as.data.frame(posterior::as_draws_df(fit$draws(vars_keep)))
 print(diag_df)
 print(fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
                     "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma")))
@@ -158,7 +163,8 @@ par_df = fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
 #Save
 res = list(var = shp_var, ell_med = ell_med, method = method, model = model, M = M, n_women_max = n_women_max,
            diag = diag_df, ll_draws = ll_draws,
-           ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id, parameters = as.data.frame(par_df),
+           ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id,
+           draws_all = draws_all, parameters = as.data.frame(par_df),
            curve_full = curve_full, curve_curv = curve_curv,
            draws = list(a1 = a1, a2 = a2, f_age = unclass(f_age), f_yr = unclass(f_yr), f_coh = unclass(f_coh),
                         net_age = unclass(get_f("net_age")), net_yr = unclass(get_f("net_yr")), net_coh = unclass(get_f("net_coh"))),
