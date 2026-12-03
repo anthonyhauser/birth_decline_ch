@@ -16,7 +16,7 @@ JOB1="${SLURM_ARRAY_JOB_ID}"
 JOB2=${SLURM_ARRAY_TASK_ID}
 Rfile="estimate_trend_shp_apc"
 date="20261203"
-n_women_max="Inf"     # all women (a number, e.g. 2000, subsamples the women)
+n_women_max="${N_WOMEN_MAX:-Inf}"   # all women by default; for a quick test: sbatch --export=ALL,N_WOMEN_MAX=300 ...
 M=24                  # number of basis functions per GP
 
 # Read the job parameters from the parameters file
