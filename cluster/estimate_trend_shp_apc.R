@@ -146,15 +146,15 @@ summ_curve = function(m, x, effect) data.frame(effect = effect, x = x, est = app
                                                lwb = apply(m, 2, quantile, 0.025), upb = apply(m, 2, quantile, 0.975))
 # full (net) effects = straight line + GP, computed inside Stan (generated quantities);
 # cohort = GP only (cohort slope = 0 by convention)
-curve_full = rbind(summ_curve(get_f("net_age"), b_age$ug, "Age (years)"),
+net_effect = rbind(summ_curve(get_f("net_age"), b_age$ug, "Age (years)"),
                    summ_curve(get_f("net_yr"),  b_yr$ug,  "Period (calendar year)"),
                    summ_curve(get_f("net_coh"), b_coh$ug, "Cohort (birth year)"))
 # curvature only (GP part)
-curve_curv = rbind(summ_curve(f_age, b_age$ug, "Age (years)"),
+curve_effect = rbind(summ_curve(f_age, b_age$ug, "Age (years)"),
                    summ_curve(f_yr,  b_yr$ug,  "Period (calendar year)"),
                    summ_curve(f_coh, b_coh$ug, "Cohort (birth year)"))
 
-rownames(curve_full) = NULL; rownames(curve_curv) = NULL
+rownames(net_effect) = NULL; rownames(curve_effect) = NULL
 
 par_df = fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
                        "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma"))
@@ -165,7 +165,7 @@ res = list(var = shp_var, ell_med = ell_med, method = method, model = model, M =
            diag = diag_df, ll_draws = ll_draws,
            ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id,
            draws_all = draws_all, parameters = as.data.frame(par_df),
-           curve_full = curve_full, curve_curv = curve_curv,
+           net_effect = net_effect, curve_effect = curve_effect,
            draws = list(a1 = a1, a2 = a2, f_age = unclass(f_age), f_yr = unclass(f_yr), f_coh = unclass(f_coh),
                         net_age = unclass(get_f("net_age")), net_yr = unclass(get_f("net_yr")), net_coh = unclass(get_f("net_coh"))),
            x = list(age = b_age$ug, yr = b_yr$ug, cohort = b_coh$ug),
