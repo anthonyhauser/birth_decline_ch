@@ -3,11 +3,11 @@
 #SBATCH --mail-type=END,FAIL
 #SBATCH --time=12:00:00
 #SBATCH --mem-per-cpu=8G
-#SBATCH --array=1-12
+#SBATCH --array=1-24
 #SBATCH -c 4
 #SBATCH --output="outfiles/slurm-%A_%a.out"
 
-# One job per (variable, prior lengthscale) combination listed in parameters_shp_apc.txt
+# One job per (variable, prior lengthscale, method) combination listed in parameters_shp_apc.txt
 # (create it first with:  bash generate_parameters_shp_apc.sh)
 
 # Create paths, job number and date of job
@@ -25,14 +25,15 @@ echo "$N"
 
 var=`head -n ${N} parameters_shp_apc.txt | tail -n 1 | cut -d' ' -f1`
 ell=`head -n ${N} parameters_shp_apc.txt | tail -n 1 | cut -d' ' -f2`
+method=`head -n ${N} parameters_shp_apc.txt | tail -n 1 | cut -d' ' -f3`
 
 # Paths to temporary file and out file
-SCR="/users/ahauser6/${PROJECT}/temp-$Rfile-$date-$var-$ell"
+SCR="/users/ahauser6/${PROJECT}/temp-$Rfile-$date-$var-$ell-$method"
 echo "SCR: $SCR"
-OUT="/users/ahauser6/${PROJECT}/outfiles/$Rfile-$date-$var-$ell.Rout"
+OUT="/users/ahauser6/${PROJECT}/outfiles/$Rfile-$date-$var-$ell-$method.Rout"
 echo "OUT: $OUT"
 
-echo "Job array item $N: var=$var, prior lengthscale=$ell"
+echo "Job array item $N: var=$var, prior lengthscale=$ell, method=$method"
 echo "---------------------------------"
 
 # Create temporary file, where the model is run
@@ -48,7 +49,7 @@ module load r-light
 echo "---------------------------------"
 
 # Run R file
-R CMD BATCH --no-save --no-restore "--args $var $ell $date $n_women_max $M" "$Rfile.R"
+R CMD BATCH --no-save --no-restore "--args $var $ell $method $date $n_women_max $M" "$Rfile.R"
 
 echo "---------------------------------"
 

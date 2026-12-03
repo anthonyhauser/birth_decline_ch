@@ -1,12 +1,24 @@
-pd80 0.1
-pd80 0.3
-pd80 0.6
-pp20 0.1
-pp20 0.3
-pp20 0.6
-pp21 0.1
-pp21 0.3
-pp21 0.6
-pp22 0.1
-pp22 0.3
-pp22 0.6
+pd80 0.1 projection
+pd80 0.1 conditioning
+pd80 0.3 projection
+pd80 0.3 conditioning
+pd80 0.6 projection
+pd80 0.6 conditioning
+pp20 0.1 projection
+pp20 0.1 conditioning
+pp20 0.3 projection
+pp20 0.3 conditioning
+pp20 0.6 projection
+pp20 0.6 conditioning
+pp21 0.1 projection
+pp21 0.1 conditioning
+pp21 0.3 projection
+pp21 0.3 conditioning
+pp21 0.6 projection
+pp21 0.6 conditioning
+pp22 0.1 projection
+pp22 0.1 conditioning
+pp22 0.3 projection
+pp22 0.3 conditioning
+pp22 0.6 projection
+pp22 0.6 conditioning

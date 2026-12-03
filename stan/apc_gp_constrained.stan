@@ -30,6 +30,8 @@ data {
   matrix[G_yr,  M] Phi_yr;
   matrix[G_coh, M] Phi_coh;
   vector<lower=0>[M] lam_age;  vector<lower=0>[M] lam_yr;  vector<lower=0>[M] lam_coh;   // frequencies
+  vector[G_age] age_g_c;                   // distinct ages minus mean(age)   (for the net effects)
+  vector[G_yr]  yr_g_c;                    // distinct years minus mean(year)
   array[N] int<lower=1, upper=G_age> idx_age;
   array[N] int<lower=1, upper=G_yr>  idx_yr;
   array[N] int<lower=1, upper=G_coh> idx_coh;
@@ -67,4 +69,11 @@ model {
   sigma ~ normal(0, 2);
   y ~ normal(a0 + a1 * age_c + a2 * yr_c + f_age[idx_age] + f_yr[idx_yr] + f_coh[idx_coh]
              + sd_u * z_u[woman], sigma);
+}
+generated quantities {
+  // NET effects = straight-line trend + GP, at the distinct values of each variable
+  // (the cohort has no straight-line term in the model: its net effect is the GP itself)
+  vector[G_age] net_age = a1 * age_g_c + f_age;
+  vector[G_yr]  net_yr  = a2 * yr_g_c  + f_yr;
+  vector[G_coh] net_coh = f_coh;
 }
