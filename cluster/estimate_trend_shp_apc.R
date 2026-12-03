@@ -34,7 +34,7 @@ print(paste("save.date:", save.date))
 print(paste("n_women_max:", n_women_max))
 print(paste("M:", M))
 
-chains = 4; iter_warmup = 1000; iter_sampling = 1000
+chains = 4; iter_warmup = 500; iter_sampling = 500
 alpha_sd = 1                      # prior scale of the GP amplitudes (answers on a 0-10 scale)
 res_path = paste0(code_root_path, "results/shp_apc/")
 dir.create(res_path, showWarnings = FALSE, recursive = TRUE)
