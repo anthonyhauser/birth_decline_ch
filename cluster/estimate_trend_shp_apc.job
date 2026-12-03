@@ -1,0 +1,60 @@
+#! /bin/bash
+#SBATCH --mail-user=<anthonyhauser06@gmail.com>
+#SBATCH --mail-type=END,FAIL
+#SBATCH --time=12:00:00
+#SBATCH --mem-per-cpu=8G
+#SBATCH --array=1-12
+#SBATCH -c 4
+#SBATCH --output="outfiles/slurm-%A_%a.out"
+
+# One job per (variable, prior lengthscale) combination listed in parameters_shp_apc.txt
+# (create it first with:  bash generate_parameters_shp_apc.sh)
+
+# Create paths, job number and date of job
+PROJECT="birth_decline_ch/cluster"
+JOB1="${SLURM_ARRAY_JOB_ID}"
+JOB2=${SLURM_ARRAY_TASK_ID}
+Rfile="estimate_trend_shp_apc"
+date="20261203"
+n_women_max="Inf"     # all women (a number, e.g. 2000, subsamples the women)
+M=24                  # number of basis functions per GP
+
+# Read the job parameters from the parameters file
+N=${SLURM_ARRAY_TASK_ID}
+echo "$N"
+
+var=`head -n ${N} parameters_shp_apc.txt | tail -n 1 | cut -d' ' -f1`
+ell=`head -n ${N} parameters_shp_apc.txt | tail -n 1 | cut -d' ' -f2`
+
+# Paths to temporary file and out file
+SCR="/users/ahauser6/${PROJECT}/temp-$Rfile-$date-$var-$ell"
+echo "SCR: $SCR"
+OUT="/users/ahauser6/${PROJECT}/outfiles/$Rfile-$date-$var-$ell.Rout"
+echo "OUT: $OUT"
+
+echo "Job array item $N: var=$var, prior lengthscale=$ell"
+echo "---------------------------------"
+
+# Create temporary file, where the model is run
+mkdir -p $SCR
+cp -p "$Rfile.R" $SCR/.
+cd $SCR
+
+# Load module
+module purge
+dcsrsoft use 20260114
+module load r-light
+
+echo "---------------------------------"
+
+# Run R file
+R CMD BATCH --no-save --no-restore "--args $var $ell $date $n_women_max $M" "$Rfile.R"
+
+echo "---------------------------------"
+
+# Copy Rout file
+cp "$Rfile.Rout" $OUT
+rm "$Rfile.Rout"
+rm -rf $SCR
+
+echo "Job is done."

@@ -1,0 +1,127 @@
+##########################################
+# Age + period + cohort with 3 constrained Gaussian processes (stan/apc_gp_constrained.stan)
+# on one SHP variable and one prior lengthscale (one job of estimate_trend_shp_apc.job).
+#   y = a0 + a1*age + a2*year + f_age(age) + f_yr(year) + f_coh(birth year) + u[woman] + e
+# a1, a2: straight-line trends (identified combinations); f_*: GPs without straight-line part.
+# Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_n<n_women_max>_M<M>.RDS
+#   (curves, diagnostics and the draws of a1, a2, f_age, f_yr, f_coh)
+#
+# Arguments: var (pd80, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
+#            save.date, [n_women_max = Inf], [M = 24]
+##########################################
+#Setting up paths
+is.sim.cluster = TRUE
+wd = getwd()
+code_root_path = paste0(strsplit(wd, split="/cluster")[[1]][1],"/")
+source(paste0(code_root_path,"R/000_setup.R"))
+
+args_all    = commandArgs(TRUE)
+var         = as.character(args_all[1])
+ell_med     = as.numeric(args_all[2])
+save.date   = as.character(args_all[3])
+n_women_max = ifelse(length(args_all) >= 4, as.numeric(args_all[4]), Inf)
+M           = ifelse(length(args_all) >= 5, as.numeric(args_all[5]), 24)
+
+print(paste("var:", var))
+print(paste("ell_med:", ell_med))
+print(paste("save.date:", save.date))
+print(paste("n_women_max:", n_women_max))
+print(paste("M:", M))
+
+chains = 4; iter_warmup = 1000; iter_sampling = 1000
+alpha_sd = 1                      # prior scale of the GP amplitudes (answers on a 0-10 scale)
+res_path = paste0(code_root_path, "results/shp_apc/")
+dir.create(res_path, showWarnings = FALSE, recursive = TRUE)
+
+##########################################
+#Basis of one GP, projected orthogonal to a constant and a straight line
+# x scaled to a unit range; HSGP sine basis on [-L, L], L = 1.25 * 0.5.
+# Weighted by the number of observations at each distinct x, so that
+#   sum_n f(x_n) = 0 and sum_n x_n f(x_n) = 0 over the observed data.
+make_basis = function(x, M, c = 1.25){
+  ug  = sort(unique(x)); cnt = as.vector(table(x))
+  xs  = (ug - mean(range(ug))) / diff(range(ug)); L = c * 0.5
+  Phi = sapply(1:M, function(j) sqrt(1 / L) * sin(j * pi * (xs + L) / (2 * L)))
+  A   = cbind(1, xs); W = diag(cnt)
+  P   = diag(length(ug)) - A %*% solve(t(A) %*% W %*% A) %*% t(A) %*% W
+  list(Phi = P %*% Phi, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt)
+}
+
+##########################################
+#Data: women 15-50 at the interview
+shp_file = paste0(code_root_path, "savepoint/cleaned_shp_p_df.RDS")
+if(!file.exists(shp_file)) stop(paste("Missing file:", shp_file, "(copy it to savepoint/ on the cluster)"))
+p_df = readRDS(shp_file)
+if(!(var %in% colnames(p_df))) stop(paste("Unknown variable:", var))
+
+dat = p_df %>%
+  filter(sex == "woman", age >= 15, age <= 50, !is.na(.data[[var]])) %>%
+  dplyr::transmute(idpers = as.character(idpers), y = as.numeric(.data[[var]]),
+                   age = as.numeric(age), yr = as.numeric(year), cohort = yr - age) %>%
+  filter(is.finite(y))
+set.seed(1)
+keep = sample(unique(dat$idpers), min(n_women_max, n_distinct(dat$idpers)))
+dat  = dat %>% filter(idpers %in% keep)
+print(paste(nrow(dat), "answers from", n_distinct(dat$idpers), "women"))
+
+b_age = make_basis(dat$age, M); b_yr = make_basis(dat$yr, M); b_coh = make_basis(dat$cohort, M)
+stan_data = list(
+  N = nrow(dat), W = n_distinct(dat$idpers), y = dat$y, woman = match(dat$idpers, unique(dat$idpers)),
+  age_c = dat$age - mean(dat$age), yr_c = dat$yr - mean(dat$yr),
+  M = M, G_age = length(b_age$ug), G_yr = length(b_yr$ug), G_coh = length(b_coh$ug),
+  Phi_age = b_age$Phi, Phi_yr = b_yr$Phi, Phi_coh = b_coh$Phi,
+  lam_age = b_age$lam, lam_yr = b_yr$lam, lam_coh = b_coh$lam,
+  idx_age = b_age$idx, idx_yr = b_yr$idx, idx_coh = b_coh$idx,
+  y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd)
+
+##########################################
+#Run model (compiled in the temporary folder of the job: no clash between the 12 jobs)
+mod = cmdstan_model(paste0(code_root_path, "stan/apc_gp_constrained.stan"), dir = wd)
+fit = mod$sample(data = stan_data, chains = chains, parallel_chains = chains,
+                 iter_warmup = iter_warmup, iter_sampling = iter_sampling,
+                 adapt_delta = 0.95, max_treedepth = 12, refresh = 100, seed = 1)
+
+##########################################
+#Diagnostics
+ds = fit$diagnostic_summary(quiet = TRUE)
+sm = fit$summary()
+diag_df = data.frame(var = var, ell_med = ell_med, n_women = n_distinct(dat$idpers), n_obs = nrow(dat), M = M,
+                     n_divergent = sum(ds$num_divergent), n_treedepth = sum(ds$num_max_treedepth),
+                     max_rhat = max(sm$rhat, na.rm = TRUE), min_ess_bulk = min(sm$ess_bulk, na.rm = TRUE))
+print(diag_df)
+print(fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
+                    "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma")))
+
+##########################################
+#Curves of the three effects
+dm = posterior::as_draws_matrix(fit$draws(c("a1", "a2", "f_age", "f_yr", "f_coh")))
+get_f = function(name) dm[, grep(paste0("^", name, "\\["), colnames(dm)), drop = FALSE]
+a1 = as.vector(dm[, "a1"]); a2 = as.vector(dm[, "a2"])
+f_age = get_f("f_age"); f_yr = get_f("f_yr"); f_coh = get_f("f_coh")
+
+summ_curve = function(m, x, effect) data.frame(effect = effect, x = x, est = apply(m, 2, median),
+                                               lwb = apply(m, 2, quantile, 0.025), upb = apply(m, 2, quantile, 0.975))
+# full effects: straight line (a1, a2) + GP; cohort = GP only (cohort slope = 0 by convention)
+curve_full = rbind(summ_curve(f_age + outer(a1, b_age$ug - mean(dat$age)), b_age$ug, "Age (years)"),
+                   summ_curve(f_yr  + outer(a2, b_yr$ug  - mean(dat$yr)),  b_yr$ug,  "Period (calendar year)"),
+                   summ_curve(f_coh, b_coh$ug, "Cohort (birth year)"))
+# curvature only (GP part)
+curve_curv = rbind(summ_curve(f_age, b_age$ug, "Age (years)"),
+                   summ_curve(f_yr,  b_yr$ug,  "Period (calendar year)"),
+                   summ_curve(f_coh, b_coh$ug, "Cohort (birth year)"))
+
+par_df = fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
+                       "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma"))
+
+##########################################
+#Save
+res = list(var = var, ell_med = ell_med, M = M, n_women_max = n_women_max,
+           diag = diag_df, parameters = as.data.frame(par_df),
+           curve_full = curve_full, curve_curv = curve_curv,
+           draws = list(a1 = a1, a2 = a2, f_age = unclass(f_age), f_yr = unclass(f_yr), f_coh = unclass(f_coh)),
+           x = list(age = b_age$ug, yr = b_yr$ug, cohort = b_coh$ug),
+           x_mean = list(age = mean(dat$age), yr = mean(dat$yr)))
+file_out = paste0(res_path, save.date, "_shp_apc_", var, "_ell", ell_med,
+                  "_n", n_women_max, "_M", M, ".RDS")
+saveRDS(res, file_out)
+print(paste("saved:", file_out))

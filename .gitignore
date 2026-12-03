@@ -18,3 +18,4 @@ savepoint/*
 cluster/outfiles/
 
 explore/brms_exe*/
+explore/sens_cache/
