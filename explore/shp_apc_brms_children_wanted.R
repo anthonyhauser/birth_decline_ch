@@ -145,3 +145,52 @@ p_slope <- ggplot(slope_sum, aes(est, quantity, colour = setting)) +
   theme_bw() + theme(legend.position = "bottom")
 print(p_slope)
 ggsave("explore/shp_apc_brms_pd80_slopes.png", p_slope, width = 9, height = 4.5, dpi = 150, bg = "white")
+
+
+
+
+
+
+
+library(brms); library(dplyr); library(ggplot2)
+
+fit1 <- readRDS("C:/TEMP/projects/birth_decline_ch/savepoint/brms_apc_pd80_lscale_0.2.rds")
+d <- fit1$data     # columns: y, age, yr, cohort, idpers
+
+# grid for each effect; the other two variables are held at their median
+terms <- list(age    = min(d$age):max(d$age),
+              yr     = min(d$yr):max(d$yr),
+              cohort = min(d$cohort):max(d$cohort))
+base <- data.frame(age = median(d$age), yr = median(d$yr), cohort = median(d$cohort),
+                   idpers = d$idpers[1])
+
+get_curve <- function(tm, detrend = FALSE){
+  x  <- terms[[tm]]
+  nd <- base[rep(1, length(x)), ]; nd[[tm]] <- x
+  ep <- posterior_epred(fit1, newdata = nd, re_formula = NA, ndraws = 500)   # draws x grid
+  ep <- ep - rowMeans(ep)                                    # centre each draw
+  if(detrend){                                               # remove each draw's straight line
+    xc <- x - mean(x)
+    ep <- ep - outer(as.vector(ep %*% xc) / sum(xc^2), xc)
+  }
+  data.frame(term = tm, x = x, est = apply(ep, 2, median),
+             lwb = apply(ep, 2, quantile, 0.025), upb = apply(ep, 2, quantile, 0.975))
+}
+
+lab <- c(age = "Age (years)", yr = "Period (calendar year)", cohort = "Cohort (birth year)")
+plot_gp <- function(detrend, ylab){
+  df <- bind_rows(lapply(names(terms), get_curve, detrend = detrend)) %>%
+    mutate(term = factor(term, names(lab), lab))
+  ggplot(df, aes(x, est)) +
+    geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
+    geom_ribbon(aes(ymin = lwb, ymax = upb), alpha = 0.2) +
+    geom_line() +
+    facet_wrap(~term, scales = "free_x") +
+    labs(x = NULL, y = ylab) + theme_bw()
+}
+
+p_full <- plot_gp(FALSE, "Effect on children wanted (centred), 95% CrI")
+p_curv <- plot_gp(TRUE,  "Effect without its straight line, 95% CrI")
+print(p_full); print(p_curv)
+ggsave("explore/shp_apc_gp_fit1_effects.png",   p_full, width = 11, height = 4, dpi = 150, bg = "white")
+ggsave("explore/shp_apc_gp_fit1_curvature.png", p_curv, width = 11, height = 4, dpi = 150, bg = "white")

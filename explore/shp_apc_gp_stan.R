@@ -19,7 +19,7 @@ library(cmdstanr)
 if(!exists("apc_sim")) apc_sim <- FALSE
 
 ## ---- settings ----------------------------------------------------------------
-n_women_max <- 500       # subsample of women
+n_women_max <- 25000       # subsample of women
 M           <- 8         # number of basis functions per GP
 chains      <- 4; iter_warmup <- 500; iter_sampling <- 500
 ell_med     <- 0.3       # prior median of the GP lengthscale, as a fraction of the range of the variable
@@ -86,7 +86,7 @@ stan_data <- list(
 mod <- cmdstan_model("stan/apc_gp_constrained.stan")
 fit <- mod$sample(data = stan_data, chains = chains, parallel_chains = chains,
                   iter_warmup = iter_warmup, iter_sampling = iter_sampling,
-                  adapt_delta = 0.95, max_treedepth = 12, refresh = 100, seed = 1)
+                  adapt_delta = 0.99, max_treedepth = 12, refresh = 100, seed = 1)
 
 ## ---- diagnostics ------------------------------------------------------------------
 print(fit$diagnostic_summary())                       # divergences, treedepth, E-BFMI
