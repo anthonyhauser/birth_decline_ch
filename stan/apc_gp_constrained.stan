@@ -38,6 +38,7 @@ data {
   real y_mean;                             // mean of y (prior centre of the intercept)
   real<lower=0> ell_med;                   // prior median of the lengthscale (fraction of the range)
   real<lower=0> alpha_sd;                  // prior scale of the GP amplitudes
+  real<lower=0> ell_sd;                    // prior sd of log(lengthscale) (0.3 = narrow)
   int<lower=0, upper=1> use_age;           // 1 = GP of age in the model, 0 = switched off (reduced model)
   int<lower=0, upper=1> use_yr;
   int<lower=0, upper=1> use_coh;
@@ -47,7 +48,7 @@ parameters {
   real a1;                                 // per year of age
   real a2;                                 // per calendar year
   real<lower=0> alpha_age;  real<lower=0> alpha_yr;  real<lower=0> alpha_coh;
-  real<lower=0, upper=3> ell_age;  real<lower=0, upper=3> ell_yr;  real<lower=0, upper=3> ell_coh;   // fraction of the range
+  real<lower=0> ell_age;  real<lower=0> ell_yr;  real<lower=0> ell_coh;   // fraction of the range (no upper bound)
   vector[M] z_age;  vector[M] z_yr;  vector[M] z_coh;
   vector[W] z_u;
   real<lower=0> sd_u;
@@ -63,9 +64,9 @@ model {
   a1 ~ normal(0, 0.5);
   a2 ~ normal(0, 0.5);
   alpha_age ~ normal(0, alpha_sd);  alpha_yr ~ normal(0, alpha_sd);  alpha_coh ~ normal(0, alpha_sd);
-  ell_age ~ lognormal(log(ell_med), 0.3);
-  ell_yr  ~ lognormal(log(ell_med), 0.3);
-  ell_coh ~ lognormal(log(ell_med), 0.3);
+  ell_age ~ lognormal(log(ell_med), ell_sd);
+  ell_yr  ~ lognormal(log(ell_med), ell_sd);
+  ell_coh ~ lognormal(log(ell_med), ell_sd);
   z_age ~ std_normal();  z_yr ~ std_normal();  z_coh ~ std_normal();
   z_u ~ std_normal();
   sd_u ~ normal(0, 2);

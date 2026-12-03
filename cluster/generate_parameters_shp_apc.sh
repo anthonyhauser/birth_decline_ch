@@ -1,9 +1,11 @@
 #!/bin/bash
 # Generates parameters_shp_apc.txt with one line per job: "<variable> <prior median lengthscale> <method> <model>"
-# 4 variables x 3 lengthscales x 2 methods x 4 models = 96 jobs  (used by estimate_trend_shp_apc.job, --array=1-96)
+# projection / conditioning: 4 variables x 3 lengthscales x 2 methods x 4 models = 96 jobs
+# unconstrained (plain GPs, no slopes, wide untruncated lengthscale prior; median 0.3): 4 variables x 4 models = 16 jobs
+# total 112 jobs  (used by estimate_trend_shp_apc.job, --array=1-112)
 #   variables : pd80 (children wanted), pp20 (women penalized in Switzerland),
 #               pp21 (personally penalized), pp22 (in favour of more steps to promote women)
-#   methods   : projection | conditioning  (how each GP is made free of a straight line)
+#   methods   : projection | conditioning  (how each GP is made free of a straight line, + slopes a1, a2) | unconstrained
 #   models    : full (age + period + cohort GPs) | noage | noperiod | nocohort (that GP switched off)
 # Models are compared by their log-likelihood WITHIN the same variable, lengthscale and method.
 # To run fewer jobs, delete lines from parameters_shp_apc.txt and change --array in the job file accordingly.
@@ -18,6 +20,13 @@ for var in pd80 pp20 pp21 pp22; do
                 echo "$var $ell $method $model" >> ${filename}
             done
         done
+    done
+done
+
+# unconstrained GPs: one (wide) prior only
+for var in pd80 pp20 pp21 pp22; do
+    for model in full noage noperiod nocohort; do
+        echo "$var 0.3 unconstrained $model" >> ${filename}
     done
 done
 
