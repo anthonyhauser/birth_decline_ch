@@ -89,7 +89,8 @@ stan_data <- list(
   lam_age = b_age$lam, lam_yr = b_yr$lam, lam_coh = b_coh$lam,
   idx_age = b_age$idx, idx_yr = b_yr$idx, idx_coh = b_coh$idx,
   age_g_c = b_age$ug - mean(dat$age), yr_g_c = b_yr$ug - mean(dat$yr),
-  y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd)
+  y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd,
+    use_age = 1, use_yr = 1, use_coh = 1)
 if(apc_method == "conditioning") stan_data <- c(stan_data, list(C_age = b_age$C, C_yr = b_yr$C, C_coh = b_coh$C))
 
 ## ---- fit (the model is compiled next to the .stan file, like the other models) ----

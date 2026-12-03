@@ -85,7 +85,8 @@ run_one <- function(v, ell_med, method, dat, bases){
     lam_age = b$age$lam, lam_yr = b$yr$lam, lam_coh = b$coh$lam,
     idx_age = b$age$idx, idx_yr = b$yr$idx, idx_coh = b$coh$idx,
     age_g_c = b$age$ug - mean(dat$age), yr_g_c = b$yr$ug - mean(dat$yr),
-    y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd)
+    y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd,
+      use_age = 1, use_yr = 1, use_coh = 1)
   if(method == "conditioning") stan_data <- c(stan_data, list(C_age = b$age$C, C_yr = b$yr$C, C_coh = b$coh$C))
   fit <- mods[[method]]$sample(data = stan_data, chains = chains, parallel_chains = chains,
                     iter_warmup = iter_warmup, iter_sampling = iter_sampling,

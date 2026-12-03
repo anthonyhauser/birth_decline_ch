@@ -38,6 +38,9 @@ data {
   real y_mean;                             // mean of y (prior centre of the intercept)
   real<lower=0> ell_med;                   // prior median of the lengthscale (fraction of the range)
   real<lower=0> alpha_sd;                  // prior scale of the GP amplitudes
+  int<lower=0, upper=1> use_age;           // 1 = GP of age in the model, 0 = switched off (reduced model)
+  int<lower=0, upper=1> use_yr;
+  int<lower=0, upper=1> use_coh;
 }
 parameters {
   real a0;
@@ -51,9 +54,9 @@ parameters {
   real<lower=0> sigma;
 }
 transformed parameters {
-  vector[G_age] f_age = Phi_age * (sqrt_spd(alpha_age, ell_age, lam_age) .* z_age);
-  vector[G_yr]  f_yr  = Phi_yr  * (sqrt_spd(alpha_yr,  ell_yr,  lam_yr)  .* z_yr);
-  vector[G_coh] f_coh = Phi_coh * (sqrt_spd(alpha_coh, ell_coh, lam_coh) .* z_coh);
+  vector[G_age] f_age = use_age * (Phi_age * (sqrt_spd(alpha_age, ell_age, lam_age) .* z_age));
+  vector[G_yr]  f_yr  = use_yr * (Phi_yr  * (sqrt_spd(alpha_yr,  ell_yr,  lam_yr)  .* z_yr));
+  vector[G_coh] f_coh = use_coh * (Phi_coh * (sqrt_spd(alpha_coh, ell_coh, lam_coh) .* z_coh));
 }
 model {
   a0 ~ normal(y_mean, 5);
@@ -76,4 +79,29 @@ generated quantities {
   vector[G_age] net_age = a1 * age_g_c + f_age;
   vector[G_yr]  net_yr  = a2 * yr_g_c  + f_yr;
   vector[G_coh] net_coh = f_coh;
+
+  // log-likelihood of the data at this draw (summed over all answers)
+  //  ll_marginal: random intercepts u integrated out (each woman's answers ~ MVN(mu, sigma^2 I + sd_u^2 J));
+  //               includes the cost of a large between-woman variance
+  real ll_marginal = 0;
+  vector[W] ll_woman;                      // per-woman marginal log-likelihood (for LOO / WAIC afterwards)
+  {
+    vector[N] mu = a0 + a1 * age_c + a2 * yr_c + f_age[idx_age] + f_yr[idx_yr] + f_coh[idx_coh];
+    vector[N] r = y - mu;
+    vector[W] S1 = rep_vector(0, W);
+    vector[W] S2 = rep_vector(0, W);
+    array[W] int n_w = rep_array(0, W);
+    real s2 = square(sigma);
+    real su2 = square(sd_u);
+    for (n in 1:N) {
+      S1[woman[n]] += r[n];
+      S2[woman[n]] += square(r[n]);
+      n_w[woman[n]] += 1;
+    }
+    for (w in 1:W) {
+      ll_woman[w] = -0.5 * (n_w[w] * log(2 * pi()) + (n_w[w] - 1) * log(s2) + log(s2 + n_w[w] * su2)
+                            + S2[w] / s2 - su2 * square(S1[w]) / (s2 * (s2 + n_w[w] * su2)));
+    }
+    ll_marginal = sum(ll_woman);
+  }
 }

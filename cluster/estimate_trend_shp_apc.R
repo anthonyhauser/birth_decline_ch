@@ -3,11 +3,12 @@
 # on one SHP variable and one prior lengthscale (one job of estimate_trend_shp_apc.job).
 #   y = a0 + a1*age + a2*year + f_age(age) + f_yr(year) + f_coh(birth year) + u[woman] + e
 # a1, a2: straight-line trends (identified combinations); f_*: GPs without straight-line part.
-# Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_<method>_n<n_women_max>_M<M>.RDS
+# Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_<method>_<model>_n<n_women_max>_M<M>.RDS
 #   (curves, diagnostics and the draws of a1, a2, f_age, f_yr, f_coh)
 #
 # Arguments: var (pd80, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
 #            method (projection | conditioning: how the GPs are made free of a straight line),
+#            model (full | noage | noperiod | nocohort: which GP is switched off; the two slopes always stay),
 #            save.date, [n_women_max = Inf], [M = 24]
 #   projection  : stan/apc_gp_constrained.stan (basis projected orthogonal to a constant and a line)
 #   conditioning: stan/apc_gp_conditioned.stan (GP conditioned on sum w f = 0 and sum w x f = 0)
@@ -22,14 +23,19 @@ args_all    = commandArgs(TRUE)
 shp_var     = as.character(args_all[1])
 ell_med     = as.numeric(args_all[2])
 method      = as.character(args_all[3])
-save.date   = as.character(args_all[4])
-n_women_max = ifelse(length(args_all) >= 5, as.numeric(args_all[5]), Inf)
-M           = ifelse(length(args_all) >= 6, as.numeric(args_all[6]), 24)
+model       = as.character(args_all[4])
+save.date   = as.character(args_all[5])
+n_women_max = ifelse(length(args_all) >= 6, as.numeric(args_all[6]), Inf)
+M           = ifelse(length(args_all) >= 7, as.numeric(args_all[7]), 24)
 if(!(method %in% c("projection", "conditioning"))) stop(paste("Unknown method:", method))
+if(!(model %in% c("full", "noage", "noperiod", "nocohort"))) stop(paste("Unknown model:", model))
+# GPs in the model (1) or switched off (0)
+use_gp = switch(model, full = c(1, 1, 1), noage = c(0, 1, 1), noperiod = c(1, 0, 1), nocohort = c(1, 1, 0))
 
 print(paste("var:", shp_var))
 print(paste("ell_med:", ell_med))
 print(paste("method:", method))
+print(paste("model:", model))
 print(paste("save.date:", save.date))
 print(paste("n_women_max:", n_women_max))
 print(paste("M:", M))
@@ -84,7 +90,8 @@ stan_data = list(
   lam_age = b_age$lam, lam_yr = b_yr$lam, lam_coh = b_coh$lam,
   idx_age = b_age$idx, idx_yr = b_yr$idx, idx_coh = b_coh$idx,
   age_g_c = b_age$ug - mean(dat$age), yr_g_c = b_yr$ug - mean(dat$yr),
-  y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd)
+  y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd,
+  use_age = use_gp[1], use_yr = use_gp[2], use_coh = use_gp[3])
 if(method == "conditioning") stan_data = c(stan_data, list(C_age = b_age$C, C_yr = b_yr$C, C_coh = b_coh$C))
 
 ##########################################
@@ -102,6 +109,23 @@ sm = fit$summary()
 diag_df = data.frame(var = shp_var, ell_med = ell_med, method = method, n_women = n_distinct(dat$idpers), n_obs = nrow(dat), M = M,
                      n_divergent = sum(ds$num_divergent), n_treedepth = sum(ds$num_max_treedepth),
                      max_rhat = max(sm$rhat, na.rm = TRUE), min_ess_bulk = min(sm$ess_bulk, na.rm = TRUE))
+# log-likelihood of the data (summed over answers) at each posterior draw,
+# random intercepts integrated out
+ll_draws = data.frame(ll_marginal = as.vector(posterior::as_draws_matrix(fit$draws("ll_marginal"))))
+diag_df$model = model
+diag_df$ll_marginal_mean = mean(ll_draws$ll_marginal);  diag_df$ll_marginal_sd = sd(ll_draws$ll_marginal)
+diag_df$ll_marginal_max = max(ll_draws$ll_marginal)
+
+# per-woman marginal log-likelihood, to compute LOO / WAIC afterwards WITHOUT refitting:
+# one value per woman and posterior draw; every 4th iteration of each chain is kept (500 draws in total)
+arr = fit$draws("ll_woman", format = "draws_array")                 # iteration x chain x woman
+it_keep = seq(1, dim(arr)[1], by = 4)
+ll_woman = matrix(NA_real_, length(it_keep) * dim(arr)[2], dim(arr)[3])
+for(ch in 1:dim(arr)[2]) ll_woman[(ch - 1) * length(it_keep) + seq_along(it_keep), ] = arr[it_keep, ch, ]
+ll_woman = round(ll_woman, 4)
+ll_woman_chain = rep(1:dim(arr)[2], each = length(it_keep))          # chain of each retained draw (for r_eff)
+woman_id = unique(dat$idpers)                                         # woman of each column
+rm(arr)
 print(diag_df)
 print(fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
                     "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma")))
@@ -132,14 +156,15 @@ par_df = fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
 
 ##########################################
 #Save
-res = list(var = shp_var, ell_med = ell_med, method = method, M = M, n_women_max = n_women_max,
-           diag = diag_df, parameters = as.data.frame(par_df),
+res = list(var = shp_var, ell_med = ell_med, method = method, model = model, M = M, n_women_max = n_women_max,
+           diag = diag_df, ll_draws = ll_draws,
+           ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id, parameters = as.data.frame(par_df),
            curve_full = curve_full, curve_curv = curve_curv,
            draws = list(a1 = a1, a2 = a2, f_age = unclass(f_age), f_yr = unclass(f_yr), f_coh = unclass(f_coh),
                         net_age = unclass(get_f("net_age")), net_yr = unclass(get_f("net_yr")), net_coh = unclass(get_f("net_coh"))),
            x = list(age = b_age$ug, yr = b_yr$ug, cohort = b_coh$ug),
            x_mean = list(age = mean(dat$age), yr = mean(dat$yr)))
-file_out = paste0(res_path, save.date, "_shp_apc_", shp_var, "_ell", ell_med, "_", method,
+file_out = paste0(res_path, save.date, "_shp_apc_", shp_var, "_ell", ell_med, "_", method, "_", model,
                   "_n", n_women_max, "_M", M, ".RDS")
 saveRDS(res, file_out)
 print(paste("saved:", file_out))
