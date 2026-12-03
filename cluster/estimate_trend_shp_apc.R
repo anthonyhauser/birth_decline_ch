@@ -106,7 +106,7 @@ fit = mod$sample(data = stan_data, chains = chains, parallel_chains = chains,
 #Diagnostics
 ds = fit$diagnostic_summary(quiet = TRUE)
 sm = fit$summary()
-diag_df = data.frame(var = shp_var, ell_med = ell_med, method = method, n_women = n_distinct(dat$idpers), n_obs = nrow(dat), M = M,
+diag_df = data.frame(var = shp_var, ell_med = ell_med, method = method, n_women = n_distinct(dat$idpers), n_obs = nrow(dat), M = M, n_women_max = n_women_max,
                      n_divergent = sum(ds$num_divergent), n_treedepth = sum(ds$num_max_treedepth),
                      max_rhat = max(sm$rhat, na.rm = TRUE), min_ess_bulk = min(sm$ess_bulk, na.rm = TRUE))
 # log-likelihood of the data (summed over answers) at each posterior draw,
@@ -130,10 +130,10 @@ rm(arr)
 # all draws of all parameters, except the two big per-woman blocks (z_u and ll_woman, ~9000 columns each):
 # a compact version of the fit (about 330 columns x 2000 draws); columns .chain .iteration .draw identify the draw
 vars_keep = setdiff(fit$metadata()$stan_variables, c("z_u", "ll_woman"))
-draws_all = as.data.frame(posterior::as_draws_df(fit$draws(vars_keep)))
+draws = as.data.frame(posterior::as_draws_df(fit$draws(vars_keep)))
 print(diag_df)
 print(fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
-                    "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma")))
+                    "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma", "ll_marginal")))
 
 ##########################################
 #Curves of the three effects
@@ -157,17 +157,15 @@ curve_effect = rbind(summ_curve(f_age, b_age$ug, "Age (years)"),
 rownames(net_effect) = NULL; rownames(curve_effect) = NULL
 
 par_df = fit$summary(c("a0", "a1", "a2", "alpha_age", "alpha_yr", "alpha_coh",
-                       "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma"))
+                       "ell_age", "ell_yr", "ell_coh", "sd_u", "sigma", "ll_marginal"))
 
 ##########################################
 #Save
-res = list(var = shp_var, ell_med = ell_med, method = method, model = model, M = M, n_women_max = n_women_max,
-           diag = diag_df, ll_draws = ll_draws,
-           ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id,
-           draws_all = draws_all, parameters = as.data.frame(par_df),
+res = list(diagnostic = diag_df,                      # settings (var, ell_med, method, model, ...) + sampler diagnostics + ll summary
+           draws = draws,                             # all draws of all parameters except z_u and ll_woman
            net_effect = net_effect, curve_effect = curve_effect,
-           draws = list(a1 = a1, a2 = a2, f_age = unclass(f_age), f_yr = unclass(f_yr), f_coh = unclass(f_coh),
-                        net_age = unclass(get_f("net_age")), net_yr = unclass(get_f("net_yr")), net_coh = unclass(get_f("net_coh"))),
+           parameters = as.data.frame(par_df),        # summary of the main parameters (incl. ll_marginal)
+           ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id,
            x = list(age = b_age$ug, yr = b_yr$ug, cohort = b_coh$ug),
            x_mean = list(age = mean(dat$age), yr = mean(dat$yr)))
 file_out = paste0(res_path, save.date, "_shp_apc_", shp_var, "_ell", ell_med, "_", method, "_", model,
