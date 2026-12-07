@@ -1,6 +1,6 @@
 # SHP age / period / cohort GP models: load the cluster results (cluster/estimate_trend_shp_apc.R), compare and plot them.
-# Run locally from the project folder.
-source("R/000_setup.R")
+# Run from the project folder (on the cluster, where the results are, or locally after copying results/shp_apc).
+suppressMessages({library(dplyr); library(tidyr); library(ggplot2)})
 
 # ---- settings ----
 res_dir <- "results/shp_apc"   # folder with the cluster result files
