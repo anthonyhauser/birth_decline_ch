@@ -133,10 +133,7 @@ plot_grid <- function(df, colour, colour_lab, ylab){
     labs(x = NULL, y = ylab, colour = colour_lab, fill = colour_lab) +
     theme_bw() + theme(legend.position = "bottom")
 }
-save_plot <- function(p, name){
-  print(p)
-  ggsave(file.path(out_dir, name), p, width = 11, height = 10, dpi = 150, bg = "white")
-}
+save_plot <- function(p, name) ggsave(file.path(out_dir, name), p, width = 11, height = 10, dpi = 150, bg = "white")
 collect <- function(res, what) bind_rows(lapply(res, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r[[what]])))
 
 dat_list <- lapply(setNames(names(vars), names(vars)), get_data)
@@ -149,8 +146,9 @@ res1 <- list()
 for(v in names(vars)) for(m in names(model_lab)) res1[[paste(v, m)]] <- fit_one(v, "unconstrained", m, ell_mid)
 net1 <- collect(res1, "net") %>% filter(mapply(function(e, m) e %in% present[[m]], effect, model)) %>%
   mutate(model_label = model_lab[model])
-save_plot(plot_grid(net1, "model_label", "Model with", "Effect on the answer (centred), median and 95% CrI"),
-          "plot_1_unconstrained_effects.png")
+p_1 <- plot_grid(net1, "model_label", "Model with", "Effect on the answer (centred), median and 95% CrI")
+print(p_1)
+save_plot(p_1, "plot_1_unconstrained_effects.png")
 cmp1 <- bind_rows(lapply(names(vars), function(v)
   compare_waic(res1[paste(v, names(model_lab))], model_lab[names(model_lab)])))
 write.csv(cmp1, file.path(out_dir, "table_1_unconstrained_waic.csv"), row.names = FALSE)
@@ -167,10 +165,18 @@ for(v in names(vars)){
 net2 <- collect(res2, "net"); curv2 <- collect(res2, "curv")
 by_method <- function(d) d %>% filter(ell_med == ell_mid) %>% mutate(method_label = method)
 by_ell <- function(d) d %>% filter(method == "projection") %>% mutate(ell_label = factor(ell_med))
-save_plot(plot_grid(by_method(net2), "method_label", "Method", "Total effect (straight line + GP), median and 95% CrI"), "plot_2a_total_by_method.png")
-save_plot(plot_grid(by_method(curv2), "method_label", "Method", "GP effect only, median and 95% CrI"), "plot_2b_gp_by_method.png")
-save_plot(plot_grid(by_ell(net2), "ell_label", "Lengthscale prior", "Total effect (straight line + GP), median and 95% CrI"), "plot_2c_total_by_lengthscale.png")
-save_plot(plot_grid(by_ell(curv2), "ell_label", "Lengthscale prior", "GP effect only, median and 95% CrI"), "plot_2d_gp_by_lengthscale.png")
+p_2a <- plot_grid(by_method(net2), "method_label", "Method", "Total effect (straight line + GP), median and 95% CrI")
+print(p_2a)
+save_plot(p_2a, "plot_2a_total_by_method.png")
+p_2b <- plot_grid(by_method(curv2), "method_label", "Method", "GP effect only, median and 95% CrI")
+print(p_2b)
+save_plot(p_2b, "plot_2b_gp_by_method.png")
+p_2c <- plot_grid(by_ell(net2), "ell_label", "Lengthscale prior", "Total effect (straight line + GP), median and 95% CrI")
+print(p_2c)
+save_plot(p_2c, "plot_2c_total_by_lengthscale.png")
+p_2d <- plot_grid(by_ell(curv2), "ell_label", "Lengthscale prior", "GP effect only, median and 95% CrI")
+print(p_2d)
+save_plot(p_2d, "plot_2d_gp_by_lengthscale.png")
 lab2 <- c(paste("projection, ell", ell_levels), paste("conditioning, ell", ell_mid))
 cmp2 <- bind_rows(lapply(names(vars), function(v)
   compare_waic(res2[c(paste(v, "projection", ell_levels), paste(v, "conditioning", ell_mid))], lab2)))
