@@ -49,9 +49,13 @@ make_basis <- function(x, M, method, c = 1.25){
   out
 }
 
-mods <- list(projection = cmdstan_model("stan/apc_gp_constrained.stan"),
-             conditioning = cmdstan_model("stan/apc_gp_conditioned.stan"),
-             unconstrained = cmdstan_model("stan/apc_gp_unconstrained.stan"))
+stan_file_of <- c(projection = "stan/apc_gp_constrained.stan", conditioning = "stan/apc_gp_conditioned.stan",
+                  unconstrained = "stan/apc_gp_unconstrained.stan")
+mods <- list()
+get_mod <- function(method){   # compiled only when a fit is needed
+  if(is.null(mods[[method]])) mods[[method]] <<- cmdstan_model(stan_file_of[[method]])
+  mods[[method]]
+}
 use_gp <- list(full = c(1, 1, 1), noage = c(0, 1, 1), noperiod = c(1, 0, 1), nocohort = c(1, 1, 0))
 ell_sd_of <- c(projection = 0.3, conditioning = 0.3, unconstrained = 0.8)
 
@@ -84,7 +88,7 @@ fit_one <- function(v, method, model, ell_med){
                     y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = 1, ell_sd = ell_sd_of[[method]],
                     use_age = g[1], use_yr = g[2], use_coh = g[3])
   if(method == "conditioning") stan_data <- c(stan_data, list(C_age = b$age$C, C_yr = b$yr$C, C_coh = b$coh$C))
-  fit <- mods[[method]]$sample(data = stan_data, chains = chains, parallel_chains = chains,
+  fit <- get_mod(method)$sample(data = stan_data, chains = chains, parallel_chains = chains,
                                iter_warmup = iter_warmup, iter_sampling = iter_sampling,
                                adapt_delta = 0.99, max_treedepth = 12, refresh = 0, seed = 1)
   dm <- posterior::as_draws_matrix(fit$draws(c("f_age", "f_yr", "f_coh", "net_age", "net_yr", "net_coh")))
