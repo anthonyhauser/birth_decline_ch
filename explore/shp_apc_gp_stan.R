@@ -87,8 +87,17 @@ cmp <- diag_df %>%
          d_elpd_vs_full = elpd_waic - elpd_waic[model == "full"][1]) %>%
   mutate(d_ll_vs_best_reduced = ifelse(model == "full", NA_real_, ll_marginal_mean - max(ll_marginal_mean[model != "full"]))) %>%
   ungroup() %>% arrange(var, method, ell_med, model)
+# the unconstrained method has no full model of its own: compare its reduced models with the PROJECTION full model
+# of the same variable and lengthscale (same likelihood, so the marginal log-likelihoods are comparable)
+ref <- cmp %>% filter(method == "projection", model == "full") %>%
+  select(var, ell_med, ll_ref = ll_marginal_mean, elpd_ref = elpd_waic)
+cmp <- cmp %>% left_join(ref, by = c("var", "ell_med")) %>%
+  mutate(d_ll_vs_full   = ifelse(is.na(d_ll_vs_full)   & method == "unconstrained", ll_marginal_mean - ll_ref, d_ll_vs_full),
+         d_elpd_vs_full = ifelse(is.na(d_elpd_vs_full) & method == "unconstrained", elpd_waic - elpd_ref, d_elpd_vs_full)) %>%
+  select(-ll_ref, -elpd_ref)
 write.csv(cmp, file.path(out_dir, "model_comparison.csv"), row.names = FALSE)
-cat("\nModel comparison (differences vs the full model; negative = the reduced model fits worse):\n")
+cat("\nModel comparison (differences vs the full model; negative = the reduced model fits worse).\n")
+cat("For method unconstrained the reference is the projection full model of the same variable and lengthscale.\n")
 print(as.data.frame(cmp %>% filter(model != "full") %>%
         mutate(across(c(d_ll_vs_full, d_ll_vs_best_reduced, d_elpd_vs_full, p_waic), ~ round(.x, 1))) %>%
         select(var, method, ell_med, model, d_ll_vs_full, d_ll_vs_best_reduced, d_elpd_vs_full, p_waic)), row.names = FALSE)
