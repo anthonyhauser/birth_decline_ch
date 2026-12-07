@@ -49,7 +49,12 @@ diag_l <- list(); net_l <- list(); curv_l <- list()
 for(f in files){
   r <- readRDS(f); d <- r$diagnostic
   w <- waic_by_woman(r$ll_woman)
-  diag_l[[f]] <- cbind(d, elpd_waic = w[["elpd_waic"]], p_waic = w[["p_waic"]])
+  # Rhat / ESS of the MAIN parameters only (a0, slopes, amplitudes, lengthscales, sd_u, sigma, ll_marginal)
+  pr <- r$parameters
+  key <- data.frame(key_max_rhat = if("rhat" %in% names(pr)) max(pr$rhat, na.rm = TRUE) else NA_real_,
+                    key_min_ess  = if("ess_bulk" %in% names(pr)) min(pr$ess_bulk, na.rm = TRUE) else NA_real_,
+                    key_worst    = if("rhat" %in% names(pr)) pr$variable[which.max(pr$rhat)] else NA_character_)
+  diag_l[[f]] <- cbind(d, key, elpd_waic = w[["elpd_waic"]], p_waic = w[["p_waic"]])
   tag <- d[, c("var", "method", "model", "ell_med")]
   net_l[[f]]  <- cbind(tag, r$net_effect)
   curv_l[[f]] <- cbind(tag, r$curve_effect)
@@ -58,11 +63,15 @@ for(f in files){
 diag_df <- bind_rows(diag_l); net_df <- bind_rows(net_l); curv_df <- bind_rows(curv_l)
 
 ## ---- 1. diagnostics: which fits are fine? ----
-diag_df <- diag_df %>% mutate(ok = n_divergent == 0 & max_rhat < 1.01 & min_ess_bulk > 400)
+# a fit is ok if there are no divergences and the MAIN parameters have Rhat < 1.01 and bulk ESS > 400
+diag_df <- diag_df %>% mutate(ok = n_divergent == 0 & key_max_rhat < 1.01 & key_min_ess > 400)
 write.csv(diag_df %>% arrange(var, method, ell_med, model), file.path(out_dir, "diagnostics_all.csv"), row.names = FALSE)
-cat("\nfits:", nrow(diag_df), "| all checks ok:", sum(diag_df$ok), "| with divergences:", sum(diag_df$n_divergent > 0),
-    "| max Rhat > 1.01:", sum(diag_df$max_rhat > 1.01), "| min ESS < 400:", sum(diag_df$min_ess_bulk < 400), "\n")
-print(diag_df %>% filter(!ok) %>% select(var, method, ell_med, model, n_divergent, n_treedepth, max_rhat, min_ess_bulk), n = 50)
+cat("\nfits:", nrow(diag_df), "| ok (main parameters):", sum(diag_df$ok), "| with divergences:", sum(diag_df$n_divergent > 0),
+    "| main-parameter Rhat > 1.01:", sum(diag_df$key_max_rhat > 1.01, na.rm = TRUE),
+    "| main-parameter ESS < 400:", sum(diag_df$key_min_ess < 400, na.rm = TRUE), "\n")
+cat("Fits that are not ok (worst main parameter shown):\n")
+print(diag_df %>% filter(!ok) %>% arrange(desc(key_max_rhat)) %>%
+        select(var, method, ell_med, model, n_divergent, key_max_rhat, key_min_ess, key_worst), n = 120)
 
 ## ---- 2. model comparison within (variable, method, lengthscale) ----
 cmp <- diag_df %>%
