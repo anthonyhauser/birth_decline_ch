@@ -70,8 +70,9 @@ cat("\nfits:", nrow(diag_df), "| ok (main parameters):", sum(diag_df$ok), "| wit
     "| main-parameter Rhat > 1.01:", sum(diag_df$key_max_rhat > 1.01, na.rm = TRUE),
     "| main-parameter ESS < 400:", sum(diag_df$key_min_ess < 400, na.rm = TRUE), "\n")
 cat("Fits that are not ok (worst main parameter shown):\n")
-print(diag_df %>% filter(!ok) %>% arrange(desc(key_max_rhat)) %>%
-        select(var, method, ell_med, model, n_divergent, key_max_rhat, key_min_ess, key_worst), n = 120)
+print(as.data.frame(diag_df %>% filter(!ok) %>% arrange(desc(key_max_rhat)) %>%
+        select(var, method, ell_med, model, n_divergent, key_max_rhat, key_min_ess, key_worst) %>%
+        mutate(across(c(key_max_rhat, key_min_ess), ~ round(.x, 2)))), row.names = FALSE)
 
 ## ---- 2. model comparison within (variable, method, lengthscale) ----
 cmp <- diag_df %>%
@@ -82,9 +83,9 @@ cmp <- diag_df %>%
   ungroup() %>% arrange(var, method, ell_med, model)
 write.csv(cmp, file.path(out_dir, "model_comparison.csv"), row.names = FALSE)
 cat("\nModel comparison (differences vs the full model; negative = the reduced model fits worse):\n")
-print(cmp %>% filter(model != "full") %>%
+print(as.data.frame(cmp %>% filter(model != "full") %>%
         mutate(across(c(d_ll_vs_full, d_elpd_vs_full, p_waic), ~ round(.x, 1))) %>%
-        select(var, method, ell_med, model, d_ll_vs_full, d_elpd_vs_full, p_waic), n = 200)
+        select(var, method, ell_med, model, d_ll_vs_full, d_elpd_vs_full, p_waic)), row.names = FALSE)
 
 p_ll <- cmp %>% filter(model != "full", !is.na(d_ll_vs_full)) %>%
   mutate(var = factor(var, names(var_label), var_label), model = factor(model, c("noage", "noperiod", "nocohort")),
