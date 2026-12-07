@@ -1,6 +1,6 @@
 # SHP age / period / cohort GP models: load the cluster results (cluster/estimate_trend_shp_apc.R), compare and plot them.
-# Run from the project folder (on the cluster, where the results are, or locally after copying results/shp_apc).
-suppressMessages({library(dplyr); library(tidyr); library(ggplot2)})
+# Run locally from the project folder.
+source("R/000_setup.R")
 
 # ---- settings ----
 res_dir <- "results/shp_apc"   # folder with the cluster result files
@@ -23,23 +23,29 @@ specs <- rbind(
   expand.grid(var = names(vars), method = "conditioning", model = "full", ell_med = ell_mid, stringsAsFactors = FALSE))
 spec_key <- function(s) paste(s$var, s$method, s$model, s$ell_med)
 
-# ---- results: a compact file (small, to copy to your computer) is built from the big cluster files ----
-if(!exists("make_plots")) make_plots <- TRUE        # FALSE on the cluster: only build the compact file, no plots
-if(!exists("rebuild_compact")) rebuild_compact <- FALSE
-compact_file <- file.path(res_dir, "compact_results.RDS")
-
+# ---- check that the cluster results exist ----
 find_file <- function(s){   # latest file of a spec (the file name starts with the run date)
   pat <- paste0("_shp_apc_", s$var, "_ell", s$ell_med, "_", s$method, "_", s$model, "_n", n_tag, "_M", M, "\\.RDS$")
   f <- sort(list.files(res_dir, pattern = pat, full.names = TRUE))
   if(length(f) == 0) NA_character_ else f[length(f)]
 }
+files <- sapply(seq_len(nrow(specs)), function(i) find_file(specs[i, ]))
+if(any(is.na(files))){
+  miss <- specs[is.na(files), ]
+  par_lines <- readLines("cluster/parameters_shp_apc.txt")
+  idx <- match(paste(miss$var, miss$ell_med, miss$method, miss$model), par_lines)
+  stop(nrow(miss), " result file(s) missing in ", res_dir, ", e.g. ", paste(head(spec_key(miss), 3), collapse = " | "),
+       "\nRun them on the cluster: sbatch --array=", paste(idx[!is.na(idx)], collapse = ","), " estimate_trend_shp_apc.job")
+}
+
+# ---- load the results (only what the comparisons need is kept) ----
 waic_pointwise <- function(ll){   # WAIC by woman from the marginal log-likelihood (draws x women)
   mx <- apply(ll, 2, max)
   lppd <- log(colMeans(exp(sweep(ll, 2, mx)))) + mx
   p <- apply(ll, 2, var)
   list(elpd_i = lppd - p, p_i = p)
 }
-read_result <- function(f){   # keeps only what the comparisons and plots need
+read_result <- function(f){
   r <- readRDS(f); d <- r$diagnostic; pr <- r$parameters
   w <- waic_pointwise(r$ll_woman)
   list(net = r$net_effect, curv = r$curve_effect, elpd_i = w$elpd_i, p_i = w$p_i,
@@ -48,28 +54,8 @@ read_result <- function(f){   # keeps only what the comparisons and plots need
                          max_rhat = max(pr$rhat, na.rm = TRUE), min_ess = min(pr$ess_bulk, na.rm = TRUE),
                          ll_marginal = d$ll_marginal_mean, elpd_waic = sum(w$elpd_i), p_waic = sum(w$p_i)))
 }
-
-if(file.exists(compact_file) && !rebuild_compact){
-  res <- readRDS(compact_file)
-  absent <- setdiff(spec_key(specs), names(res))
-  if(length(absent) > 0) stop(length(absent), " fit(s) not in ", compact_file, ", e.g. ", paste(head(absent, 3), collapse = " | "),
-                              "\nRebuild it where the cluster files are: set rebuild_compact <- TRUE")
-  message(length(res), " results loaded from ", compact_file)
-} else {
-  files <- sapply(seq_len(nrow(specs)), function(i) find_file(specs[i, ]))
-  if(any(is.na(files))){
-    miss <- specs[is.na(files), ]
-    par_lines <- readLines("cluster/parameters_shp_apc.txt")
-    idx <- match(paste(miss$var, miss$ell_med, miss$method, miss$model), par_lines)
-    stop(nrow(miss), " cluster result file(s) missing in ", res_dir, ", e.g. ", paste(head(spec_key(miss), 3), collapse = " | "),
-         "\nRun them on the cluster: sbatch --array=", paste(idx[!is.na(idx)], collapse = ","), " estimate_trend_shp_apc.job")
-  }
-  res <- setNames(lapply(files, read_result), spec_key(specs))
-  saveRDS(res, compact_file)
-  message(length(res), " cluster results read, compact file saved: ", compact_file)
-}
-
-if(make_plots){
+res <- setNames(lapply(files, read_result), spec_key(specs))
+message(length(res), " results loaded from ", res_dir)
 
 # ---- plots and tables ----
 compare_waic <- function(fits, labels){   # WAIC differences vs the best fit of one question (same women)
@@ -130,4 +116,3 @@ write.csv(cmp2, file.path(out_dir, "table_2_linear_gp_waic.csv"), row.names = FA
 cat("\n2) linear + GP models: WAIC by woman (d_elpd vs best fit of the question)\n")
 show_table(cmp2)
 message("plots and tables saved in ", out_dir)
-}
