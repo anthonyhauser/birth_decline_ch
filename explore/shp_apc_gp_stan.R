@@ -133,7 +133,10 @@ plot_grid <- function(df, colour, colour_lab, ylab){
     labs(x = NULL, y = ylab, colour = colour_lab, fill = colour_lab) +
     theme_bw() + theme(legend.position = "bottom")
 }
-save_plot <- function(p, name) ggsave(file.path(out_dir, name), p, width = 11, height = 10, dpi = 150, bg = "white")
+save_plot <- function(p, name){
+  print(p)
+  ggsave(file.path(out_dir, name), p, width = 11, height = 10, dpi = 150, bg = "white")
+}
 collect <- function(res, what) bind_rows(lapply(res, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r[[what]])))
 
 dat_list <- lapply(setNames(names(vars), names(vars)), get_data)
