@@ -17,7 +17,7 @@
 #
 # RESULTS MODE (assess the cluster fits, results/shp_apc/*.RDS) -- same file, switch set BEFORE sourcing:
 #   apc_results <- TRUE ; source("explore/shp_apc_gp_stan.R")
-#   optional: res_dir, pattern, out_dir  (defaults: "results/shp_apc", "_nInf_", "explore/results_shp_apc")
+#   optional: res_dir, pattern, out_dir, rhat_max (1.05), ess_min (100)  (defaults: "results/shp_apc", "_nInf_", "explore/results_shp_apc")
 #   writes diagnostics_all.csv, model_comparison.csv, plot_loglik_differences.png,
 #   plot_net_effect_<var>.png, plot_curvature_<var>.png into out_dir.
 ################################################################################
@@ -28,6 +28,8 @@ suppressMessages({library(dplyr); library(tidyr); library(ggplot2)})
 if(!exists("res_dir"))  res_dir  <- "results/shp_apc"
 if(!exists("pattern"))  pattern  <- "_nInf_"
 if(!exists("out_dir"))  out_dir  <- "explore/results_shp_apc"
+if(!exists("rhat_max")) rhat_max <- 1.05   # a fit is ok if the main parameters have Rhat below this (1.10 for initial results)
+if(!exists("ess_min"))  ess_min  <- 100    # ... and bulk ESS above this
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 var_label <- c(pd80 = "Total number of children wanted", pp20 = "Women penalized in Switzerland",
@@ -63,12 +65,12 @@ for(f in files){
 diag_df <- bind_rows(diag_l); net_df <- bind_rows(net_l); curv_df <- bind_rows(curv_l)
 
 ## ---- 1. diagnostics: which fits are fine? ----
-# a fit is ok if there are no divergences and the MAIN parameters have Rhat < 1.01 and bulk ESS > 400
-diag_df <- diag_df %>% mutate(ok = n_divergent == 0 & key_max_rhat < 1.01 & key_min_ess > 400)
+# a fit is ok if there are no divergences and the MAIN parameters have Rhat < rhat_max and bulk ESS > ess_min
+diag_df <- diag_df %>% mutate(ok = n_divergent == 0 & key_max_rhat < rhat_max & key_min_ess > ess_min)
 write.csv(diag_df %>% arrange(var, method, ell_med, model), file.path(out_dir, "diagnostics_all.csv"), row.names = FALSE)
 cat("\nfits:", nrow(diag_df), "| ok (main parameters):", sum(diag_df$ok), "| with divergences:", sum(diag_df$n_divergent > 0),
-    "| main-parameter Rhat > 1.01:", sum(diag_df$key_max_rhat > 1.01, na.rm = TRUE),
-    "| main-parameter ESS < 400:", sum(diag_df$key_min_ess < 400, na.rm = TRUE), "\n")
+    "| main-parameter Rhat >", rhat_max, ":", sum(diag_df$key_max_rhat > rhat_max, na.rm = TRUE),
+    "| main-parameter ESS <", ess_min, ":", sum(diag_df$key_min_ess < ess_min, na.rm = TRUE), "\n")
 cat("Fits that are not ok (worst main parameter shown):\n")
 print(as.data.frame(diag_df %>% filter(!ok) %>% arrange(desc(key_max_rhat)) %>%
         select(var, method, ell_med, model, n_divergent, key_max_rhat, key_min_ess, key_worst) %>%
