@@ -63,6 +63,9 @@ for(f in files){
   rm(r)
 }
 diag_df <- bind_rows(diag_l); net_df <- bind_rows(net_l); curv_df <- bind_rows(curv_l)
+# unconstrained + full (3 plain GPs, no linear terms) is not identified: ignore it if present
+drop_ <- function(d) d %>% filter(!(method == "unconstrained" & model == "full"))
+diag_df <- drop_(diag_df); net_df <- drop_(net_df); curv_df <- drop_(curv_df)
 
 ## ---- 1. diagnostics: which fits are fine? ----
 # a fit is ok if there are no divergences and the MAIN parameters have Rhat < rhat_max and bulk ESS > ess_min
@@ -82,12 +85,13 @@ cmp <- diag_df %>%
   group_by(var, method, ell_med) %>%
   mutate(d_ll_vs_full   = ll_marginal_mean - ll_marginal_mean[model == "full"][1],
          d_elpd_vs_full = elpd_waic - elpd_waic[model == "full"][1]) %>%
+  mutate(d_ll_vs_best_reduced = ifelse(model == "full", NA_real_, ll_marginal_mean - max(ll_marginal_mean[model != "full"]))) %>%
   ungroup() %>% arrange(var, method, ell_med, model)
 write.csv(cmp, file.path(out_dir, "model_comparison.csv"), row.names = FALSE)
 cat("\nModel comparison (differences vs the full model; negative = the reduced model fits worse):\n")
 print(as.data.frame(cmp %>% filter(model != "full") %>%
-        mutate(across(c(d_ll_vs_full, d_elpd_vs_full, p_waic), ~ round(.x, 1))) %>%
-        select(var, method, ell_med, model, d_ll_vs_full, d_elpd_vs_full, p_waic)), row.names = FALSE)
+        mutate(across(c(d_ll_vs_full, d_ll_vs_best_reduced, d_elpd_vs_full, p_waic), ~ round(.x, 1))) %>%
+        select(var, method, ell_med, model, d_ll_vs_full, d_ll_vs_best_reduced, d_elpd_vs_full, p_waic)), row.names = FALSE)
 
 p_ll <- cmp %>% filter(model != "full", !is.na(d_ll_vs_full)) %>%
   mutate(var = factor(var, names(var_label), var_label), model = factor(model, c("noage", "noperiod", "nocohort")),

@@ -35,6 +35,7 @@ ell_sd = ifelse(method == "unconstrained", 0.8, 0.3)
 # straight-line terms a1, a2 exist in every model except "unconstrained" (GPs only)
 slopes = if(method == "unconstrained") character(0) else c("a1", "a2")
 if(!(model %in% c("full", "noage", "noperiod", "nocohort"))) stop(paste("Unknown model:", model))
+if(method == "unconstrained" && model == "full") stop("unconstrained + full (3 plain GPs, no linear terms) is not identified: not run")
 # GPs in the model (1) or switched off (0)
 use_gp = switch(model, full = c(1, 1, 1), noage = c(0, 1, 1), noperiod = c(1, 0, 1), nocohort = c(1, 1, 0))
 
