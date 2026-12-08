@@ -79,7 +79,7 @@ plot_grid <- function(df, colour, colour_lab, ylab){
 }
 save_plot <- function(p, name) ggsave(file.path(out_dir, name), p, width = 11, height = 10, dpi = 150, bg = "white")
 collect <- function(res_list, what) bind_rows(lapply(res_list, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r[[what]])))
-show_table <- function(d) print(d %>% select(var, label, n_divergent, max_rhat, min_ess, ll_marginal, elpd_waic, p_waic, d_elpd, se_d_elpd, d_ll) %>%
+show_table <- function(d) print(d %>% dplyr::select(var, label, n_divergent, max_rhat, min_ess, ll_marginal, elpd_waic, p_waic, d_elpd, se_d_elpd, d_ll) %>%
                                   mutate(across(where(is.numeric), ~ round(.x, 2))) %>% as.data.frame(), row.names = FALSE)
 
 # 1) unconstrained GPs: the three reduced models, two curves per effect
@@ -101,7 +101,7 @@ show_table(cmp1)
 res2 <- res[spec_key(specs[specs$method != "unconstrained", ])]
 net2 <- collect(res2, "net"); curv2 <- collect(res2, "curv")
 by_method <- function(d) d %>% filter(ell_med == ell_mid) %>% mutate(method_label = method)
-by_ell <- function(d) d %>% filter(method == "projection") %>% mutate(ell_label = factor(ell_med))
+by_ell <- function(d) d %>% filter(method == "conditioning") %>% mutate(ell_label = factor(ell_med))
 p_2a <- plot_grid(by_method(net2), "method_label", "Method", "Total effect (straight line + GP), median and 95% CrI")
 p_2b <- plot_grid(by_method(curv2), "method_label", "Method", "GP effect only, median and 95% CrI")
 p_2c <- plot_grid(by_ell(net2), "ell_label", "Lengthscale prior", "Total effect (straight line + GP), median and 95% CrI")
@@ -116,3 +116,4 @@ write.csv(cmp2, file.path(out_dir, "table_2_linear_gp_waic.csv"), row.names = FA
 cat("\n2) linear + GP models: WAIC by woman (d_elpd vs best fit of the question)\n")
 show_table(cmp2)
 message("plots and tables saved in ", out_dir)
+
