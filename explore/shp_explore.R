@@ -18,10 +18,10 @@ shp_vars <- tibble::tribble(
   #  "In your own relationships with the opposite sex ... something can be done to increase equality")
   # Family preferences/opinions (pd82, pd90-pd95): commented out below; remove the "# " to add them back.
   "pd80", "Children wanted",              "Total number of children wanted",    # "All in all, how many children would you like to have?" (incl. adopted and children already born); numeric, capped at 10
-  # "pd82", "Family preferences/opinions",  "Ideal family size",
+  "pd82", "Family preferences/opinions",  "Ideal family size",
   # "pd90", "Family preferences/opinions",  "Marriage is an outdated institution",
-  # "pd91", "Family preferences/opinions",  "Job preserves independence",
-  # "pd92", "Family preferences/opinions",  "Child suffers with working mother",
+  "pd91", "Family preferences/opinions",  "Job preserves independence",
+  "pd92", "Family preferences/opinions",  "Child suffers with working mother",
   # "pd93", "Family preferences/opinions",  "Child suffers with unmarried parents",
   # "pd94", "Family preferences/opinions",  "Happiness of child with single parent",
   # "pd95", "Family preferences/opinions",  "Happiness of child with same-sex parents"
@@ -63,6 +63,16 @@ p_mean <- ggplot(mean_df, aes(year, mean, colour = label, fill = label)) +
   theme_bw() + theme(legend.position = "bottom")
 print(p_mean)
 ggsave("explore/shp_explore_mean.png", p_mean, width = 9, height = 10, dpi = 150, bg = "white")
+
+## ---- 2b. raw mean by year, one panel per variable ---------------------------
+p_mean_var <- ggplot(mean_df, aes(year, mean)) +
+  geom_ribbon(aes(ymin = mean - 1.96 * se, ymax = mean + 1.96 * se), alpha = 0.2) +
+  geom_line() + geom_point(size = 1.2) +
+  facet_wrap(~label, scales = "free_y", ncol = 2) +
+  labs(x = NULL, y = "Mean (women 15-50)") +
+  theme_bw()
+print(p_mean_var)
+ggsave("explore/shp_explore_mean_by_variable.png", p_mean_var, width = 9, height = 10, dpi = 150, bg = "white")
 
 ## ---- 3. generational (cohort) or temporal (period)? -------------------------
 # Mean by birth cohort. Read the two plots together:
