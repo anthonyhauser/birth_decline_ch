@@ -45,30 +45,37 @@ waic_pointwise <- function(ll){   # WAIC by woman from the marginal log-likeliho
   p <- apply(ll, 2, var)
   list(elpd_i = lppd - p, p_i = p)
 }
-# total effect when the straight line is carried by two of the three variables (the third one gets no slope)
+# total effect (straight line + GP) for given slopes (per year of age, calendar year, birth year); slopes are vectors over the draws
 conv_labels <- c("age + period", "age + cohort", "period + cohort")
-net_by_convention <- function(r){
-  dr <- r$draws; a1 <- dr$a1; a2 <- dr$a2
-  slopes <- list(list(age = a1, yr = a2, coh = 0 * a1),
-                 list(age = a1 + a2, yr = 0 * a1, coh = a2),
-                 list(age = 0 * a1, yr = a1 + a2, coh = -a1))
+net_from_slopes <- function(r, sl){
+  dr <- r$draws
   xmean <- list(age = r$x_mean$age, yr = r$x_mean$yr, coh = r$x_mean$yr - r$x_mean$age)
   one <- function(name, slope, x, mean_x, effect){
     m <- as.matrix(dr[, grep(paste0("^", name, "\\["), colnames(dr)), drop = FALSE]) + outer(slope, x - mean_x)
     data.frame(effect = effect, x = x, est = apply(m, 2, median), lwb = apply(m, 2, quantile, 0.025), upb = apply(m, 2, quantile, 0.975))
   }
-  bind_rows(lapply(seq_along(slopes), function(i) {
-    sl <- slopes[[i]]
-    cbind(conv_label = conv_labels[i],
-          rbind(one("f_age", sl$age, r$x$age, xmean$age, effects[1]), one("f_yr", sl$yr, r$x$yr, xmean$yr, effects[2]),
-                one("f_coh", sl$coh, r$x$cohort, xmean$coh, effects[3])))
-  }))
+  rbind(one("f_age", sl$age, r$x$age, xmean$age, effects[1]), one("f_yr", sl$yr, r$x$yr, xmean$yr, effects[2]),
+        one("f_coh", sl$coh, r$x$cohort, xmean$coh, effects[3]))
+}
+# the three conventions: the straight line is carried by two of the three variables (the third one gets no slope)
+net_by_convention <- function(r){
+  a1 <- r$draws$a1; a2 <- r$draws$a2
+  slopes <- list(list(age = a1, yr = a2, coh = 0 * a1),
+                 list(age = a1 + a2, yr = 0 * a1, coh = a2),
+                 list(age = 0 * a1, yr = a1 + a2, coh = -a1))
+  bind_rows(lapply(seq_along(slopes), function(i) cbind(conv_label = conv_labels[i], net_from_slopes(r, slopes[[i]]))))
+}
+# the decomposition with the smallest sum of squared slopes: cohort slope g = (a2 - a1) / 3, age = a1 + g, period = a2 - g
+net_min_l2 <- function(r){
+  a1 <- r$draws$a1; a2 <- r$draws$a2; g <- (a2 - a1) / 3
+  net_from_slopes(r, list(age = a1 + g, yr = a2 - g, coh = g))
 }
 read_result <- function(f){
   r <- readRDS(f); d <- r$diagnostic; pr <- r$parameters
   w <- waic_pointwise(r$ll_woman)
   net_conv <- if(d$method == "conditioning") net_by_convention(r) else NULL
-  list(net = r$net_effect, curv = r$curve_effect, net_conv = net_conv, elpd_i = w$elpd_i, p_i = w$p_i,
+  net_min <- if(d$method == "conditioning") net_min_l2(r) else NULL
+  list(net = r$net_effect, curv = r$curve_effect, net_conv = net_conv, net_min = net_min, elpd_i = w$elpd_i, p_i = w$p_i,
        diag = data.frame(var = d$var, method = d$method, model = d$model, ell_med = d$ell_med,
                          n_women = d$n_women, n_obs = d$n_obs, n_divergent = d$n_divergent,
                          max_rhat = max(pr$rhat, na.rm = TRUE), min_ess = min(pr$ess_bulk, na.rm = TRUE),
@@ -132,10 +139,20 @@ curv_conv <- bind_rows(lapply(conv_labels, function(l) cbind(conv_label = l, cur
 net_conv$conv_label <- factor(net_conv$conv_label, conv_labels); curv_conv$conv_label <- factor(curv_conv$conv_label, conv_labels)
 p_2e <- plot_grid(net_conv, "conv_label", "Linear effect on", "Total effect (straight line + GP), median and 95% CrI")
 p_2f <- plot_grid(curv_conv, "conv_label", "Linear effect on", "GP effect only, median and 95% CrI")
-print(p_2a); print(p_2b); print(p_2c); print(p_2d); print(p_2e); print(p_2f)
+# three approaches side by side: best two-effect model, full model with cohort slope 0, full model with the smallest sum of squared slopes
+net_min <- bind_rows(lapply(cond, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net_min)))
+approach_lab <- c("1. best model: age + period (no cohort)", "2. full model, cohort slope = 0", "3. full model, smallest sum of squared slopes")
+cols_keep <- c("var", "effect", "x", "est", "lwb", "upb")
+net_app <- bind_rows(cbind(net1 %>% filter(model == "nocohort") %>% select(all_of(cols_keep)), approach = approach_lab[1]),
+                     cbind(net_conv %>% filter(conv_label == "age + period") %>% select(all_of(cols_keep)), approach = approach_lab[2]),
+                     cbind(net_min %>% select(all_of(cols_keep)), approach = approach_lab[3]))
+net_app$approach <- factor(net_app$approach, approach_lab)
+p_2g <- plot_grid(net_app, "approach", "Approach", "Total effect, median and 95% CrI")
+print(p_2a); print(p_2b); print(p_2c); print(p_2d); print(p_2e); print(p_2f); print(p_2g)
 save_plot(p_2a, "plot_2a_total_by_method.png"); save_plot(p_2b, "plot_2b_gp_by_method.png")
 save_plot(p_2c, "plot_2c_total_by_lengthscale.png"); save_plot(p_2d, "plot_2d_gp_by_lengthscale.png")
 save_plot(p_2e, "plot_2e_total_by_convention.png"); save_plot(p_2f, "plot_2f_gp_by_convention.png")
+save_plot(p_2g, "plot_2g_three_approaches.png")
 lab2 <- c(paste("projection, ell", ell_levels), paste("conditioning, ell", ell_mid))
 cmp2 <- bind_rows(lapply(names(vars), function(v)
   compare_waic(res[c(paste(v, "projection full", ell_levels), paste(v, "conditioning full", ell_mid))], lab2)))
