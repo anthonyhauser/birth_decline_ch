@@ -16,18 +16,21 @@
 filename="parameters_shp_apc.txt"
 rm -f ${filename}
 
-for method in projection conditioning; do
-    for var in pd80 pd82 pd91 pd92 pp20 pp21 pp22; do
-        for ell in 0.1 0.3 0.6; do
-            echo "$var $ell $method full" >> ${filename}
-        done
-    done
-done
+# lines 1-36: first four variables (as first submitted); lines 37-63: added variables (the order of lines 1-36 must not change)
+for vars in "pd80 pp20 pp21 pp22" "pd82 pd91 pd92"; do
+  for method in projection conditioning; do
+      for var in $vars; do
+          for ell in 0.1 0.3 0.6; do
+              echo "$var $ell $method full" >> ${filename}
+          done
+      done
+  done
 
-for var in pd80 pd82 pd91 pd92 pp20 pp21 pp22; do
-    for model in noage noperiod nocohort; do
-        echo "$var 0.3 unconstrained $model" >> ${filename}
-    done
+  for var in $vars; do
+      for model in noage noperiod nocohort; do
+          echo "$var 0.3 unconstrained $model" >> ${filename}
+      done
+  done
 done
 
 Nlines=$(grep -c "" < ${filename})
