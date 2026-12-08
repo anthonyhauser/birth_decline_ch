@@ -7,7 +7,7 @@
 # Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_<method>_<model>_n<n_women_max>_M<M>.RDS
 #   (curves, diagnostics and the draws of a1, a2, f_age, f_yr, f_coh)
 #
-# Arguments: var (pd80, pd82, pd91, pd92, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
+# Arguments: var (pd80, pd91, pd92, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
 #            method (projection | conditioning: GPs made free of a straight line, plus slopes a1, a2;
 #                    unconstrained: GPs centred (mean 0) but with the slope free, no linear terms, wide untruncated lengthscale prior (ell_sd = 0.8)),
 #            model (full | noage | noperiod | nocohort: which GP is switched off; the two slopes always stay),
