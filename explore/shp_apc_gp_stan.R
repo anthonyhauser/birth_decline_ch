@@ -138,9 +138,9 @@ p_2f <- plot_grid(curv_conv, "conv_label", "Linear effect on", "GP effect only, 
 net_min <- bind_rows(lapply(cond, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net_min)))
 approach_lab <- c("1. best model: age + period (no cohort)", "2. full model, cohort slope = 0", "3. full model, smallest sum of squared slopes")
 cols_keep <- c("var", "effect", "x", "est", "lwb", "upb")
-net_app <- bind_rows(cbind(net1 %>% filter(model == "nocohort") %>% select(all_of(cols_keep)), approach = approach_lab[1]),
-                     cbind(net_conv %>% filter(conv_label == "age + period") %>% select(all_of(cols_keep)), approach = approach_lab[2]),
-                     cbind(net_min %>% select(all_of(cols_keep)), approach = approach_lab[3]))
+net_app <- bind_rows(cbind(net1 %>% filter(model == "nocohort") %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[1]),
+                     cbind(net_conv %>% filter(conv_label == "age + period") %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[2]),
+                     cbind(net_min %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[3]))
 net_app$approach <- factor(net_app$approach, approach_lab)
 p_2g <- plot_grid(net_app, "approach", "Approach", "Total effect, median and 95% CrI")
 for(p in c("p_2a", "p_2b", "p_2c", "p_2d", "p_2e", "p_2f", "p_2g")) print(get(p))
