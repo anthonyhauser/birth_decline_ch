@@ -12,7 +12,7 @@ out_dir <- "explore/shp_apc_gp_out"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 options(width = 200)
 
-vars <- c(pd80 = "Total number of children wanted", pd82 = "Ideal family size", pd91 = "Job preserves independence",
+vars <- c(pd80 = "Total number of children wanted", pd91 = "Job preserves independence",
           pd92 = "Child suffers with working mother", pp20 = "Women penalized in Switzerland",
           pp21 = "Personally penalized vs opposite sex", pp22 = "Favours more steps to promote women")
 effects <- c("Age (years)", "Period (calendar year)", "Cohort (birth year)")

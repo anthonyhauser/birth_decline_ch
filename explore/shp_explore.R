@@ -18,7 +18,7 @@ shp_vars <- tibble::tribble(
   #  "In your own relationships with the opposite sex ... something can be done to increase equality")
   # Family preferences/opinions (pd82, pd90-pd95): commented out below; remove the "# " to add them back.
   "pd80", "Children wanted",              "Total number of children wanted",    # "All in all, how many children would you like to have?" (incl. adopted and children already born); numeric, capped at 10
-  "pd82", "Family preferences/opinions",  "Ideal family size",
+  # "pd82", "Family preferences/opinions",  "Ideal family size",    # only asked in 2002-2005: not kept
   # "pd90", "Family preferences/opinions",  "Marriage is an outdated institution",
   "pd91", "Family preferences/opinions",  "Job preserves independence",
   "pd92", "Family preferences/opinions",  "Child suffers with working mother",
