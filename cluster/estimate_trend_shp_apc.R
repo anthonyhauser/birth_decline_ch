@@ -7,7 +7,7 @@
 # Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_<method>_<model>_n<n_women_max>_M<M>.RDS
 #   (curves, diagnostics and the draws of a1, a2, f_age, f_yr, f_coh)
 #
-# Arguments: var (pd80, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
+# Arguments: var (pd80, pd82, pd91, pd92, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
 #            method (projection | conditioning: GPs made free of a straight line, plus slopes a1, a2;
 #                    unconstrained: GPs centred (mean 0) but with the slope free, no linear terms, wide untruncated lengthscale prior (ell_sd = 0.8)),
 #            model (full | noage | noperiod | nocohort: which GP is switched off; the two slopes always stay),
@@ -94,7 +94,7 @@ stan_data = list(
   use_age = use_gp[1], use_yr = use_gp[2], use_coh = use_gp[3])
 
 ##########################################
-#Run model (compiled in the temporary folder of the job: no clash between the 12 jobs)
+#Run model (compiled in the temporary folder of the job: no clash between the jobs)
 stan_file = switch(method, projection = "stan/apc_gp_constrained.stan", conditioning = "stan/apc_gp_conditioned.stan",
                    unconstrained = "stan/apc_gp_unconstrained.stan")
 mod = cmdstan_model(paste0(code_root_path, stan_file), dir = wd)
