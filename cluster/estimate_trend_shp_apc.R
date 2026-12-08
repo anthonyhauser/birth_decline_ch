@@ -3,13 +3,13 @@
 # on one SHP variable and one prior lengthscale (one job of estimate_trend_shp_apc.job).
 #   y = a0 + a1*age + a2*year + f_age(age) + f_yr(year) + f_coh(birth year) + u[woman] + e
 # a1, a2: straight-line trends (identified combinations); f_*: GPs without straight-line part
-# (method unconstrained: y = a0 + f_age + f_yr + f_coh + u + e, plain GPs).
+# (method unconstrained: y = a0 + f_age + f_yr + f_coh + u + e, GPs centred, slope free).
 # Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_<method>_<model>_n<n_women_max>_M<M>.RDS
 #   (curves, diagnostics and the draws of a1, a2, f_age, f_yr, f_coh)
 #
 # Arguments: var (pd80, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
 #            method (projection | conditioning: GPs made free of a straight line, plus slopes a1, a2;
-#                    unconstrained: plain GPs, no slopes, wide untruncated lengthscale prior (ell_sd = 0.8)),
+#                    unconstrained: GPs centred (mean 0) but with the slope free, no linear terms, wide untruncated lengthscale prior (ell_sd = 0.8)),
 #            model (full | noage | noperiod | nocohort: which GP is switched off; the two slopes always stay),
 #            save.date, [n_women_max = Inf], [M = 24]
 #   projection  : stan/apc_gp_constrained.stan (basis projected orthogonal to a constant and a line)
@@ -53,23 +53,10 @@ res_path = paste0(code_root_path, "results/shp_apc/")
 dir.create(res_path, showWarnings = FALSE, recursive = TRUE)
 
 ##########################################
-#Basis of one GP, projected orthogonal to a constant and a straight line
-# x scaled to a unit range; HSGP sine basis on [-L, L], L = 1.25 * 0.5.
-# Weighted by the number of observations at each distinct x, so that
-#   sum_n f(x_n) = 0 and sum_n x_n f(x_n) = 0 over the observed data.
-make_basis = function(x, M, c = 1.25, method = "projection"){
-  ug  = sort(unique(x)); cnt = as.vector(table(x))
-  xs  = (ug - mean(range(ug))) / diff(range(ug)); L = c * 0.5
-  Phi = sapply(1:M, function(j) sqrt(1 / L) * sin(j * pi * (xs + L) / (2 * L)))
-  A   = cbind(1, xs); W = diag(cnt)
-  if(method == "projection"){            # basis projected orthogonal to a constant and a line
-    P = diag(length(ug)) - A %*% solve(t(A) %*% W %*% A) %*% t(A) %*% W
-    return(list(Phi = P %*% Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
-  }
-  if(method == "unconstrained")          # raw basis, no constraint
-    return(list(Phi = Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
-  # conditioning: raw basis + the 2 linear constraints  C beta = 0, C = A' W Phi (done inside Stan)
-  list(Phi = Phi, C = t(A) %*% W %*% Phi, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt)
+#Distinct values of one variable, scaled to [-0.5, 0.5]; the basis (HSGP) is built inside Stan
+make_grid = function(x){
+  ug = sort(unique(x))
+  list(x = (ug - mean(range(ug))) / diff(range(ug)), idx = match(x, ug), ug = ug, cnt = as.vector(table(x)))
 }
 
 ##########################################
@@ -89,19 +76,17 @@ keep = sample(unique(dat$idpers), min(n_women_max, n_distinct(dat$idpers)))
 dat  = dat %>% filter(idpers %in% keep)
 print(paste(nrow(dat), "answers from", n_distinct(dat$idpers), "women"))
 
-b_age = make_basis(dat$age, M, method = method); b_yr = make_basis(dat$yr, M, method = method)
-b_coh = make_basis(dat$cohort, M, method = method)
+b_age = make_grid(dat$age); b_yr = make_grid(dat$yr); b_coh = make_grid(dat$cohort)
 stan_data = list(
   N = nrow(dat), W = n_distinct(dat$idpers), y = dat$y, woman = match(dat$idpers, unique(dat$idpers)),
   age_c = dat$age - mean(dat$age), yr_c = dat$yr - mean(dat$yr),
   M = M, G_age = length(b_age$ug), G_yr = length(b_yr$ug), G_coh = length(b_coh$ug),
-  Phi_age = b_age$Phi, Phi_yr = b_yr$Phi, Phi_coh = b_coh$Phi,
-  lam_age = b_age$lam, lam_yr = b_yr$lam, lam_coh = b_coh$lam,
+  x_age = b_age$x, x_yr = b_yr$x, x_coh = b_coh$x,
+  cnt_age = b_age$cnt, cnt_yr = b_yr$cnt, cnt_coh = b_coh$cnt, c_boundary = 1.25,
   idx_age = b_age$idx, idx_yr = b_yr$idx, idx_coh = b_coh$idx,
   age_g_c = b_age$ug - mean(dat$age), yr_g_c = b_yr$ug - mean(dat$yr),
   y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd, ell_sd = ell_sd,
   use_age = use_gp[1], use_yr = use_gp[2], use_coh = use_gp[3])
-if(method == "conditioning") stan_data = c(stan_data, list(C_age = b_age$C, C_yr = b_yr$C, C_coh = b_coh$C))
 
 ##########################################
 #Run model (compiled in the temporary folder of the job: no clash between the 12 jobs)

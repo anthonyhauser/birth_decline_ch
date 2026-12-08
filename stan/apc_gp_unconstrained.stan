@@ -2,16 +2,23 @@
 //
 //   y[n] = a0 + f_age(age[n]) + f_yr(year[n]) + f_coh(birth_year[n]) + u[woman[n]] + e[n]
 //
-// Each f_k is an ordinary HSGP (squared-exponential kernel) with the raw sine basis: no projection and no
-// conditioning, so each GP may contain a straight line. With the three GPs in the model, the straight-line
+// Each f_k is an HSGP (squared-exponential kernel). The basis is centred (mean 0 over the data, so the
+// intercept a0 carries the level) but NOT made orthogonal to a line, so each GP may contain a straight line. With the three GPs in the model, the straight-line
 // parts of age, period and cohort are NOT identified by the data (birth year = year - age): they are
 // determined by the priors only. Reduced models (use_* = 0) have two GPs and are identified.
 // Run with a wide, untruncated lengthscale prior (ell_sd large, no upper bound).
 
 functions {
-  // square root of the spectral density of the squared-exponential kernel at frequencies lam
-  vector sqrt_spd(real alpha, real ell, vector lam) {
-    return alpha * sqrt(sqrt(2 * pi()) * ell) * exp(-0.25 * square(ell) * square(lam));
+  // HSGP, squared-exponential kernel: square root of the spectral density at the M frequencies, and the sine basis on [-L, L]
+  vector diagSPD_EQ(real alpha, real rho, real L, int M) {
+    return alpha * sqrt(sqrt(2 * pi()) * rho) * exp(-0.25 * square(rho * pi() / 2 / L) * square(linspaced_vector(M, 1, M)));
+  }
+  matrix PHI_EQ(int N, int M, real L, vector x) {
+    return sin(diag_post_multiply(rep_matrix(pi() / (2 * L) * (x + L), M), linspaced_vector(M, 1, M))) / sqrt(L);
+  }
+  // centre the basis: weighted mean 0 for every column (weights = number of answers at each x), slope left free
+  matrix centre(matrix PHI, vector cnt) {
+    return PHI - rep_matrix(cnt' * PHI / sum(cnt), rows(PHI));
   }
 }
 data {
@@ -21,10 +28,9 @@ data {
   array[N] int<lower=1, upper=W> woman;
   int<lower=1> M;                          // number of basis functions (same for the three effects)
   int<lower=1> G_age;  int<lower=1> G_yr;  int<lower=1> G_coh;     // number of distinct values
-  matrix[G_age, M] Phi_age;                // raw bases
-  matrix[G_yr,  M] Phi_yr;
-  matrix[G_coh, M] Phi_coh;
-  vector<lower=0>[M] lam_age;  vector<lower=0>[M] lam_yr;  vector<lower=0>[M] lam_coh;   // frequencies
+  vector[G_age] x_age;  vector[G_yr] x_yr;  vector[G_coh] x_coh;   // distinct values, scaled to [-0.5, 0.5]
+  vector<lower=0>[G_age] cnt_age;  vector<lower=0>[G_yr] cnt_yr;  vector<lower=0>[G_coh] cnt_coh;   // answers at each value
+  real<lower=1> c_boundary;                // boundary factor: L = c_boundary * max(x)
   array[N] int<lower=1, upper=G_age> idx_age;
   array[N] int<lower=1, upper=G_yr>  idx_yr;
   array[N] int<lower=1, upper=G_coh> idx_coh;
@@ -36,6 +42,14 @@ data {
   int<lower=0, upper=1> use_yr;
   int<lower=0, upper=1> use_coh;
 }
+transformed data {
+  real L_age = c_boundary * max(x_age);
+  real L_yr = c_boundary * max(x_yr);
+  real L_coh = c_boundary * max(x_coh);
+  matrix[G_age, M] PHI_age = centre(PHI_EQ(G_age, M, L_age, x_age), cnt_age);
+  matrix[G_yr, M] PHI_yr = centre(PHI_EQ(G_yr, M, L_yr, x_yr), cnt_yr);
+  matrix[G_coh, M] PHI_coh = centre(PHI_EQ(G_coh, M, L_coh, x_coh), cnt_coh);
+}
 parameters {
   real a0;
   real<lower=0> alpha_age;  real<lower=0> alpha_yr;  real<lower=0> alpha_coh;
@@ -46,9 +60,9 @@ parameters {
   real<lower=0> sigma;
 }
 transformed parameters {
-  vector[G_age] f_age = use_age * (Phi_age * (sqrt_spd(alpha_age, ell_age, lam_age) .* z_age));
-  vector[G_yr]  f_yr  = use_yr * (Phi_yr  * (sqrt_spd(alpha_yr,  ell_yr,  lam_yr)  .* z_yr));
-  vector[G_coh] f_coh = use_coh * (Phi_coh * (sqrt_spd(alpha_coh, ell_coh, lam_coh) .* z_coh));
+  vector[G_age] f_age = use_age * (PHI_age * (diagSPD_EQ(alpha_age, ell_age, L_age, M) .* z_age));
+  vector[G_yr]  f_yr  = use_yr * (PHI_yr * (diagSPD_EQ(alpha_yr, ell_yr, L_yr, M) .* z_yr));
+  vector[G_coh] f_coh = use_coh * (PHI_coh * (diagSPD_EQ(alpha_coh, ell_coh, L_coh, M) .* z_coh));
 }
 model {
   a0 ~ normal(y_mean, 5);
