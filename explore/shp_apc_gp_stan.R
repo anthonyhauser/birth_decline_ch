@@ -21,20 +21,19 @@ specs <- rbind(
   expand.grid(var = names(vars), method = "unconstrained", model = c("noage", "noperiod", "nocohort"), ell_med = ell_mid, stringsAsFactors = FALSE),
   expand.grid(var = names(vars), method = "projection", model = "full", ell_med = ell_levels, stringsAsFactors = FALSE),
   expand.grid(var = names(vars), method = "conditioning", model = "full", ell_med = ell_mid, stringsAsFactors = FALSE))
-spec_key <- function(s) paste(s$var, s$method, s$model, s$ell_med)
+specs$key <- paste(specs$var, specs$method, specs$model, specs$ell_med)
 
 # ---- check that the cluster results exist ----
-find_file <- function(s){   # latest file of a spec (the file name starts with the run date)
-  pat <- paste0("_shp_apc_", s$var, "_ell", s$ell_med, "_", s$method, "_", s$model, "_n", n_tag, "_M", M, "\\.RDS$")
+files <- sapply(seq_len(nrow(specs)), function(i){   # latest file of each spec (the file name starts with the run date)
+  pat <- paste0("_shp_apc_", specs$var[i], "_ell", specs$ell_med[i], "_", specs$method[i], "_", specs$model[i], "_n", n_tag, "_M", M, "\\.RDS$")
   f <- sort(list.files(res_dir, pattern = pat, full.names = TRUE))
   if(length(f) == 0) NA_character_ else f[length(f)]
-}
-files <- sapply(seq_len(nrow(specs)), function(i) find_file(specs[i, ]))
+})
 if(any(is.na(files))){
   miss <- specs[is.na(files), ]
   par_lines <- readLines("cluster/parameters_shp_apc.txt")
   idx <- match(paste(miss$var, miss$ell_med, miss$method, miss$model), par_lines)
-  stop(nrow(miss), " result file(s) missing in ", res_dir, ", e.g. ", paste(head(spec_key(miss), 3), collapse = " | "),
+  stop(nrow(miss), " result file(s) missing in ", res_dir, ", e.g. ", paste(head(miss$key, 3), collapse = " | "),
        "\nRun them on the cluster: sbatch --array=", paste(idx[!is.na(idx)], collapse = ","), " estimate_trend_shp_apc.job")
 }
 
@@ -81,7 +80,7 @@ read_result <- function(f){
                          max_rhat = max(pr$rhat, na.rm = TRUE), min_ess = min(pr$ess_bulk, na.rm = TRUE),
                          ll_marginal = d$ll_marginal_mean, elpd_waic = sum(w$elpd_i), p_waic = sum(w$p_i)))
 }
-res <- setNames(lapply(files, read_result), spec_key(specs))
+res <- setNames(lapply(files, read_result), specs$key)
 message(length(res), " results loaded from ", res_dir)
 
 # ---- plots and tables ----
@@ -104,36 +103,32 @@ plot_grid <- function(df, colour, colour_lab, ylab){
     labs(x = NULL, y = ylab, colour = colour_lab, fill = colour_lab) +
     theme_bw() + theme(legend.position = "bottom")
 }
-save_plot <- function(p, name) ggsave(file.path(out_dir, name), p, width = 11, height = 10, dpi = 150, bg = "white")
-collect <- function(res_list, what) bind_rows(lapply(res_list, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r[[what]])))
-show_table <- function(d) print(d %>% dplyr::select(var, label, n_divergent, max_rhat, min_ess, ll_marginal, elpd_waic, p_waic, d_elpd, se_d_elpd, d_ll) %>%
-                                  mutate(across(where(is.numeric), ~ round(.x, 2))) %>% as.data.frame(), row.names = FALSE)
 
 # 1) unconstrained GPs: the three reduced models, two curves per effect
 model_lab <- c(noage = "period + cohort", noperiod = "age + cohort", nocohort = "age + period")
 present <- list(noage = effects[2:3], noperiod = effects[c(1, 3)], nocohort = effects[1:2])
-res1 <- res[spec_key(specs[specs$method == "unconstrained", ])]
-net1 <- collect(res1, "net") %>% filter(mapply(function(e, m) e %in% present[[m]], effect, model)) %>%
+res1 <- res[specs$key[specs$method == "unconstrained"]]
+net1 <- bind_rows(lapply(res1, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net))) %>% filter(mapply(function(e, m) e %in% present[[m]], effect, model)) %>%
   mutate(model_label = model_lab[model])
 p_1 <- plot_grid(net1, "model_label", "Model with", "Effect on the answer (centred), median and 95% CrI")
 print(p_1)
-save_plot(p_1, "plot_1_unconstrained_effects.png")
+ggsave(file.path(out_dir, "plot_1_unconstrained_effects.png"), p_1, width = 11, height = 10, dpi = 150, bg = "white")
 cmp1 <- bind_rows(lapply(names(vars), function(v)
   compare_waic(res[paste(v, "unconstrained", names(model_lab), ell_mid)], model_lab[names(model_lab)])))
 write.csv(cmp1, file.path(out_dir, "table_1_unconstrained_waic.csv"), row.names = FALSE)
 cat("\n1) unconstrained models: WAIC by woman (d_elpd vs best model of the question; d_ll = marginal log-likelihood difference)\n")
-show_table(cmp1)
+print(cmp1 %>% dplyr::select(var, label, n_divergent, max_rhat, min_ess, ll_marginal, elpd_waic, p_waic, d_elpd, se_d_elpd, d_ll) %>%
+        mutate(across(where(is.numeric), ~ round(.x, 2))) %>% as.data.frame(), row.names = FALSE)
 
 # 2) linear terms + GPs: total effect and GP effect only, by method (middle lengthscale) and by lengthscale (projection)
-res2 <- res[spec_key(specs[specs$method != "unconstrained", ])]
-net2 <- collect(res2, "net"); curv2 <- collect(res2, "curv")
-by_method <- function(d) d %>% filter(ell_med == ell_mid) %>% mutate(method_label = method)
-by_ell <- function(d) d %>% filter(method == "conditioning") %>% mutate(ell_label = factor(ell_med))
-p_2a <- plot_grid(by_method(net2), "method_label", "Method", "Total effect (straight line + GP), median and 95% CrI")
-p_2b <- plot_grid(by_method(curv2), "method_label", "Method", "GP effect only, median and 95% CrI")
-p_2c <- plot_grid(by_ell(net2), "ell_label", "Lengthscale prior", "Total effect (straight line + GP), median and 95% CrI")
-p_2d <- plot_grid(by_ell(curv2), "ell_label", "Lengthscale prior", "GP effect only, median and 95% CrI")
-cond <- res[spec_key(specs[specs$method == "conditioning" & specs$ell_med == ell_mid, ])]
+res2 <- res[specs$key[specs$method != "unconstrained"]]
+net2 <- bind_rows(lapply(res2, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net)))
+curv2 <- bind_rows(lapply(res2, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$curv)))
+p_2a <- plot_grid(net2 %>% filter(ell_med == ell_mid) %>% mutate(method_label = method), "method_label", "Method", "Total effect (straight line + GP), median and 95% CrI")
+p_2b <- plot_grid(curv2 %>% filter(ell_med == ell_mid) %>% mutate(method_label = method), "method_label", "Method", "GP effect only, median and 95% CrI")
+p_2c <- plot_grid(net2 %>% filter(method == "conditioning") %>% mutate(ell_label = factor(ell_med)), "ell_label", "Lengthscale prior", "Total effect (straight line + GP), median and 95% CrI")
+p_2d <- plot_grid(curv2 %>% filter(method == "conditioning") %>% mutate(ell_label = factor(ell_med)), "ell_label", "Lengthscale prior", "GP effect only, median and 95% CrI")
+cond <- res[specs$key[specs$method == "conditioning" & specs$ell_med == ell_mid]]
 net_conv <- bind_rows(lapply(cond, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net_conv)))
 curv_conv <- bind_rows(lapply(conv_labels, function(l) cbind(conv_label = l, curv2 %>% filter(method == "conditioning", ell_med == ell_mid))))
 net_conv$conv_label <- factor(net_conv$conv_label, conv_labels); curv_conv$conv_label <- factor(curv_conv$conv_label, conv_labels)
@@ -148,16 +143,20 @@ net_app <- bind_rows(cbind(net1 %>% filter(model == "nocohort") %>% select(all_o
                      cbind(net_min %>% select(all_of(cols_keep)), approach = approach_lab[3]))
 net_app$approach <- factor(net_app$approach, approach_lab)
 p_2g <- plot_grid(net_app, "approach", "Approach", "Total effect, median and 95% CrI")
-print(p_2a); print(p_2b); print(p_2c); print(p_2d); print(p_2e); print(p_2f); print(p_2g)
-save_plot(p_2a, "plot_2a_total_by_method.png"); save_plot(p_2b, "plot_2b_gp_by_method.png")
-save_plot(p_2c, "plot_2c_total_by_lengthscale.png"); save_plot(p_2d, "plot_2d_gp_by_lengthscale.png")
-save_plot(p_2e, "plot_2e_total_by_convention.png"); save_plot(p_2f, "plot_2f_gp_by_convention.png")
-save_plot(p_2g, "plot_2g_three_approaches.png")
+for(p in c("p_2a", "p_2b", "p_2c", "p_2d", "p_2e", "p_2f", "p_2g")) print(get(p))
+ggsave(file.path(out_dir, "plot_2a_total_by_method.png"), p_2a, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave(file.path(out_dir, "plot_2b_gp_by_method.png"), p_2b, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave(file.path(out_dir, "plot_2c_total_by_lengthscale.png"), p_2c, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave(file.path(out_dir, "plot_2d_gp_by_lengthscale.png"), p_2d, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave(file.path(out_dir, "plot_2e_total_by_convention.png"), p_2e, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave(file.path(out_dir, "plot_2f_gp_by_convention.png"), p_2f, width = 11, height = 10, dpi = 150, bg = "white")
+ggsave(file.path(out_dir, "plot_2g_three_approaches.png"), p_2g, width = 11, height = 10, dpi = 150, bg = "white")
 lab2 <- c(paste("projection, ell", ell_levels), paste("conditioning, ell", ell_mid))
 cmp2 <- bind_rows(lapply(names(vars), function(v)
   compare_waic(res[c(paste(v, "projection full", ell_levels), paste(v, "conditioning full", ell_mid))], lab2)))
 write.csv(cmp2, file.path(out_dir, "table_2_linear_gp_waic.csv"), row.names = FALSE)
 cat("\n2) linear + GP models: WAIC by woman (d_elpd vs best fit of the question)\n")
-show_table(cmp2)
+print(cmp2 %>% dplyr::select(var, label, n_divergent, max_rhat, min_ess, ll_marginal, elpd_waic, p_waic, d_elpd, se_d_elpd, d_ll) %>%
+        mutate(across(where(is.numeric), ~ round(.x, 2))) %>% as.data.frame(), row.names = FALSE)
 message("plots and tables saved in ", out_dir)
 
