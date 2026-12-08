@@ -45,6 +45,10 @@ data {
   vector[G_age] x_age;  vector[G_yr] x_yr;  vector[G_coh] x_coh;   // distinct values, scaled to [-0.5, 0.5]
   vector<lower=0>[G_age] cnt_age;  vector<lower=0>[G_yr] cnt_yr;  vector<lower=0>[G_coh] cnt_coh;   // answers at each value
   real<lower=1> c_boundary;                // boundary factor: L = c_boundary * max(x)
+  int<lower=1> K_age;  int<lower=1> K_yr;  int<lower=1> K_coh;     // number of values of the yearly grids
+  vector[K_age] x_new_age;  vector[K_yr] x_new_yr;  vector[K_coh] x_new_coh;   // yearly grids, same scaling as x_*
+  vector[K_age] age_new_c;                 // grid ages minus mean(age)   (for the net effects on the grid)
+  vector[K_yr]  yr_new_c;                  // grid years minus mean(year)
   vector[G_age] age_g_c;                   // distinct ages minus mean(age)   (for the net effects)
   vector[G_yr]  yr_g_c;                    // distinct years minus mean(year)
   array[N] int<lower=1, upper=G_age> idx_age;
@@ -65,6 +69,9 @@ transformed data {
   matrix[G_age, M] PHI_age = PHI_EQ(G_age, M, L_age, x_age);
   matrix[G_yr, M] PHI_yr = PHI_EQ(G_yr, M, L_yr, x_yr);
   matrix[G_coh, M] PHI_coh = PHI_EQ(G_coh, M, L_coh, x_coh);
+  matrix[K_age, M] PHI_new_age = PHI_EQ(K_age, M, L_age, x_new_age);
+  matrix[K_yr, M] PHI_new_yr = PHI_EQ(K_yr, M, L_yr, x_new_yr);
+  matrix[K_coh, M] PHI_new_coh = PHI_EQ(K_coh, M, L_coh, x_new_coh);
   matrix[2, M] C_age = constraint_matrix(PHI_age, x_age, cnt_age);
   matrix[2, M] C_yr = constraint_matrix(PHI_yr, x_yr, cnt_yr);
   matrix[2, M] C_coh = constraint_matrix(PHI_coh, x_coh, cnt_coh);
@@ -101,6 +108,20 @@ model {
              + sd_u * z_u[woman], sigma);
 }
 generated quantities {
+  // yearly grids (ages, years, birth years without gaps): GP, net effect (slope + GP) and net effect with the intercept
+  vector[M] b_age = cond_beta(z_age, square(diagSPD_EQ(alpha_age, ell_age, L_age, M)), C_age);
+  vector[M] b_yr = cond_beta(z_yr, square(diagSPD_EQ(alpha_yr, ell_yr, L_yr, M)), C_yr);
+  vector[M] b_coh = cond_beta(z_coh, square(diagSPD_EQ(alpha_coh, ell_coh, L_coh, M)), C_coh);
+  vector[K_age] f_age_new = use_age * (PHI_new_age * b_age);
+  vector[K_yr]  f_yr_new  = use_yr * (PHI_new_yr * b_yr);
+  vector[K_coh] f_coh_new = use_coh * (PHI_new_coh * b_coh);
+  vector[K_age] net_age_new = a1 * age_new_c + f_age_new;
+  vector[K_yr]  net_yr_new  = a2 * yr_new_c + f_yr_new;
+  vector[K_coh] net_coh_new = f_coh_new;
+  vector[K_age] int_age_new = a0 + net_age_new;
+  vector[K_yr]  int_yr_new  = a0 + net_yr_new;
+  vector[K_coh] int_coh_new = a0 + net_coh_new;
+
   // NET effects = straight-line trend + GP, at the distinct values of each variable
   // (the cohort has no straight-line term in the model: its net effect is the GP itself)
   vector[G_age] net_age = a1 * age_g_c + f_age;

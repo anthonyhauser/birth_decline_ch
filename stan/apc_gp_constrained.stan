@@ -24,6 +24,12 @@ functions {
     matrix[rows(PHI), 2] A = append_col(rep_vector(1, rows(PHI)), x);
     return PHI - A * mdivide_left_spd(crossprod(diag_pre_multiply(sqrt(cnt), A)), A' * diag_pre_multiply(cnt, PHI));
   }
+  // the same projection applied to the basis on the yearly grid (coefficients of the line fitted on the data values)
+  matrix project_new(matrix PHI_new, vector x_new, matrix PHI, vector x, vector cnt) {
+    matrix[rows(PHI), 2] A = append_col(rep_vector(1, rows(PHI)), x);
+    return PHI_new - append_col(rep_vector(1, rows(PHI_new)), x_new)
+                     * mdivide_left_spd(crossprod(diag_pre_multiply(sqrt(cnt), A)), A' * diag_pre_multiply(cnt, PHI));
+  }
 }
 data {
   int<lower=1> N;                          // number of answers
@@ -37,6 +43,10 @@ data {
   vector[G_age] x_age;  vector[G_yr] x_yr;  vector[G_coh] x_coh;   // distinct values, scaled to [-0.5, 0.5]
   vector<lower=0>[G_age] cnt_age;  vector<lower=0>[G_yr] cnt_yr;  vector<lower=0>[G_coh] cnt_coh;   // answers at each value
   real<lower=1> c_boundary;                // boundary factor: L = c_boundary * max(x)
+  int<lower=1> K_age;  int<lower=1> K_yr;  int<lower=1> K_coh;     // number of values of the yearly grids
+  vector[K_age] x_new_age;  vector[K_yr] x_new_yr;  vector[K_coh] x_new_coh;   // yearly grids, same scaling as x_*
+  vector[K_age] age_new_c;                 // grid ages minus mean(age)   (for the net effects on the grid)
+  vector[K_yr]  yr_new_c;                  // grid years minus mean(year)
   vector[G_age] age_g_c;                   // distinct ages minus mean(age)   (for the net effects)
   vector[G_yr]  yr_g_c;                    // distinct years minus mean(year)
   array[N] int<lower=1, upper=G_age> idx_age;
@@ -54,9 +64,15 @@ transformed data {
   real L_age = c_boundary * max(x_age);
   real L_yr = c_boundary * max(x_yr);
   real L_coh = c_boundary * max(x_coh);
-  matrix[G_age, M] PHI_age = project_out(PHI_EQ(G_age, M, L_age, x_age), x_age, cnt_age);
-  matrix[G_yr, M] PHI_yr = project_out(PHI_EQ(G_yr, M, L_yr, x_yr), x_yr, cnt_yr);
-  matrix[G_coh, M] PHI_coh = project_out(PHI_EQ(G_coh, M, L_coh, x_coh), x_coh, cnt_coh);
+  matrix[G_age, M] PHI_raw_age = PHI_EQ(G_age, M, L_age, x_age);
+  matrix[G_yr, M] PHI_raw_yr = PHI_EQ(G_yr, M, L_yr, x_yr);
+  matrix[G_coh, M] PHI_raw_coh = PHI_EQ(G_coh, M, L_coh, x_coh);
+  matrix[G_age, M] PHI_age = project_out(PHI_raw_age, x_age, cnt_age);
+  matrix[G_yr, M] PHI_yr = project_out(PHI_raw_yr, x_yr, cnt_yr);
+  matrix[G_coh, M] PHI_coh = project_out(PHI_raw_coh, x_coh, cnt_coh);
+  matrix[K_age, M] PHI_new_age = project_new(PHI_EQ(K_age, M, L_age, x_new_age), x_new_age, PHI_raw_age, x_age, cnt_age);
+  matrix[K_yr, M] PHI_new_yr = project_new(PHI_EQ(K_yr, M, L_yr, x_new_yr), x_new_yr, PHI_raw_yr, x_yr, cnt_yr);
+  matrix[K_coh, M] PHI_new_coh = project_new(PHI_EQ(K_coh, M, L_coh, x_new_coh), x_new_coh, PHI_raw_coh, x_coh, cnt_coh);
 }
 parameters {
   real a0;
@@ -90,6 +106,20 @@ model {
              + sd_u * z_u[woman], sigma);
 }
 generated quantities {
+  // yearly grids (ages, years, birth years without gaps): GP, net effect (slope + GP) and net effect with the intercept
+  vector[M] b_age = diagSPD_EQ(alpha_age, ell_age, L_age, M) .* z_age;
+  vector[M] b_yr = diagSPD_EQ(alpha_yr, ell_yr, L_yr, M) .* z_yr;
+  vector[M] b_coh = diagSPD_EQ(alpha_coh, ell_coh, L_coh, M) .* z_coh;
+  vector[K_age] f_age_new = use_age * (PHI_new_age * b_age);
+  vector[K_yr]  f_yr_new  = use_yr * (PHI_new_yr * b_yr);
+  vector[K_coh] f_coh_new = use_coh * (PHI_new_coh * b_coh);
+  vector[K_age] net_age_new = a1 * age_new_c + f_age_new;
+  vector[K_yr]  net_yr_new  = a2 * yr_new_c + f_yr_new;
+  vector[K_coh] net_coh_new = f_coh_new;
+  vector[K_age] int_age_new = a0 + net_age_new;
+  vector[K_yr]  int_yr_new  = a0 + net_yr_new;
+  vector[K_coh] int_coh_new = a0 + net_coh_new;
+
   // NET effects = straight-line trend + GP, at the distinct values of each variable
   // (the cohort has no straight-line term in the model: its net effect is the GP itself)
   vector[G_age] net_age = a1 * age_g_c + f_age;

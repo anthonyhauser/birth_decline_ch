@@ -56,7 +56,9 @@ dir.create(res_path, showWarnings = FALSE, recursive = TRUE)
 #Distinct values of one variable, scaled to [-0.5, 0.5]; the basis (HSGP) is built inside Stan
 make_grid = function(x){
   ug = sort(unique(x))
-  list(x = (ug - mean(range(ug))) / diff(range(ug)), idx = match(x, ug), ug = ug, cnt = as.vector(table(x)))
+  ng = seq(min(ug), max(ug), by = 1)       # yearly grid without gaps, same scaling
+  list(x = (ug - mean(range(ug))) / diff(range(ug)), idx = match(x, ug), ug = ug, cnt = as.vector(table(x)),
+       ng = ng, x_new = (ng - mean(range(ug))) / diff(range(ug)))
 }
 
 ##########################################
@@ -83,6 +85,9 @@ stan_data = list(
   M = M, G_age = length(b_age$ug), G_yr = length(b_yr$ug), G_coh = length(b_coh$ug),
   x_age = b_age$x, x_yr = b_yr$x, x_coh = b_coh$x,
   cnt_age = b_age$cnt, cnt_yr = b_yr$cnt, cnt_coh = b_coh$cnt, c_boundary = 1.25,
+  K_age = length(b_age$ng), K_yr = length(b_yr$ng), K_coh = length(b_coh$ng),
+  x_new_age = b_age$x_new, x_new_yr = b_yr$x_new, x_new_coh = b_coh$x_new,
+  age_new_c = b_age$ng - mean(dat$age), yr_new_c = b_yr$ng - mean(dat$yr),
   idx_age = b_age$idx, idx_yr = b_yr$idx, idx_coh = b_coh$idx,
   age_g_c = b_age$ug - mean(dat$age), yr_g_c = b_yr$ug - mean(dat$yr),
   y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd, ell_sd = ell_sd,
@@ -148,6 +153,15 @@ curve_effect = rbind(summ_curve(f_age, b_age$ug, "Age (years)"),
                    summ_curve(f_yr,  b_yr$ug,  "Period (calendar year)"),
                    summ_curve(f_coh, b_coh$ug, "Cohort (birth year)"))
 
+# the same on the yearly grids (ages, years, birth years without gaps): GP only, net effect, net effect + intercept
+grid_effect = function(prefix) rbind(summ_curve(get_g(paste0(prefix, "_age_new")), b_age$ng, "Age (years)"),
+                                     summ_curve(get_g(paste0(prefix, "_yr_new")),  b_yr$ng,  "Period (calendar year)"),
+                                     summ_curve(get_g(paste0(prefix, "_coh_new")), b_coh$ng, "Cohort (birth year)"))
+dg = posterior::as_draws_matrix(fit$draws(c("f_age_new", "f_yr_new", "f_coh_new", "net_age_new", "net_yr_new", "net_coh_new",
+                                           "int_age_new", "int_yr_new", "int_coh_new")))
+get_g = function(name) dg[, grep(paste0("^", name, "\\["), colnames(dg)), drop = FALSE]
+curve_grid = grid_effect("f"); net_grid = grid_effect("net"); int_grid = grid_effect("int")
+
 rownames(net_effect) = NULL; rownames(curve_effect) = NULL
 
 par_df = fit$summary(c("a0", slopes, "alpha_age", "alpha_yr", "alpha_coh",
@@ -157,10 +171,12 @@ par_df = fit$summary(c("a0", slopes, "alpha_age", "alpha_yr", "alpha_coh",
 #Save
 res = list(diagnostic = diag_df,                      # settings (var, ell_med, method, model, ...) + sampler diagnostics + ll summary
            draws = draws,                             # all draws of all parameters except z_u and ll_woman
-           net_effect = net_effect, curve_effect = curve_effect,
+           net_effect = net_effect, curve_effect = curve_effect,   # at the values present in the data
+           net_grid = net_grid, curve_grid = curve_grid, int_grid = int_grid,   # yearly grids: net effect, GP only, net effect + intercept
            parameters = as.data.frame(par_df),        # summary of the main parameters (incl. ll_marginal)
            ll_woman = ll_woman, ll_woman_chain = ll_woman_chain, woman_id = woman_id,
            x = list(age = b_age$ug, yr = b_yr$ug, cohort = b_coh$ug),
+           x_grid = list(age = b_age$ng, yr = b_yr$ng, cohort = b_coh$ng),
            x_mean = list(age = mean(dat$age), yr = mean(dat$yr)))
 file_out = paste0(res_path, save.date, "_shp_apc_", shp_var, "_ell", ell_med, "_", method, "_", model,
                   "_n", n_women_max, "_M", M, ".RDS")
