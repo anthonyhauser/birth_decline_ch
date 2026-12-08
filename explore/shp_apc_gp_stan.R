@@ -45,10 +45,30 @@ waic_pointwise <- function(ll){   # WAIC by woman from the marginal log-likeliho
   p <- apply(ll, 2, var)
   list(elpd_i = lppd - p, p_i = p)
 }
+# total effect when the straight line is carried by two of the three variables (the third one gets no slope)
+conv_labels <- c("age + period", "age + cohort", "period + cohort")
+net_by_convention <- function(r){
+  dr <- r$draws; a1 <- dr$a1; a2 <- dr$a2
+  slopes <- list(list(age = a1, yr = a2, coh = 0 * a1),
+                 list(age = a1 + a2, yr = 0 * a1, coh = a2),
+                 list(age = 0 * a1, yr = a1 + a2, coh = -a1))
+  xmean <- list(age = r$x_mean$age, yr = r$x_mean$yr, coh = r$x_mean$yr - r$x_mean$age)
+  one <- function(name, slope, x, mean_x, effect){
+    m <- as.matrix(dr[, grep(paste0("^", name, "\\["), colnames(dr)), drop = FALSE]) + outer(slope, x - mean_x)
+    data.frame(effect = effect, x = x, est = apply(m, 2, median), lwb = apply(m, 2, quantile, 0.025), upb = apply(m, 2, quantile, 0.975))
+  }
+  bind_rows(lapply(seq_along(slopes), function(i) {
+    sl <- slopes[[i]]
+    cbind(conv_label = conv_labels[i],
+          rbind(one("f_age", sl$age, r$x$age, xmean$age, effects[1]), one("f_yr", sl$yr, r$x$yr, xmean$yr, effects[2]),
+                one("f_coh", sl$coh, r$x$cohort, xmean$coh, effects[3])))
+  }))
+}
 read_result <- function(f){
   r <- readRDS(f); d <- r$diagnostic; pr <- r$parameters
   w <- waic_pointwise(r$ll_woman)
-  list(net = r$net_effect, curv = r$curve_effect, elpd_i = w$elpd_i, p_i = w$p_i,
+  net_conv <- if(d$method == "conditioning") net_by_convention(r) else NULL
+  list(net = r$net_effect, curv = r$curve_effect, net_conv = net_conv, elpd_i = w$elpd_i, p_i = w$p_i,
        diag = data.frame(var = d$var, method = d$method, model = d$model, ell_med = d$ell_med,
                          n_women = d$n_women, n_obs = d$n_obs, n_divergent = d$n_divergent,
                          max_rhat = max(pr$rhat, na.rm = TRUE), min_ess = min(pr$ess_bulk, na.rm = TRUE),
@@ -106,9 +126,16 @@ p_2a <- plot_grid(by_method(net2), "method_label", "Method", "Total effect (stra
 p_2b <- plot_grid(by_method(curv2), "method_label", "Method", "GP effect only, median and 95% CrI")
 p_2c <- plot_grid(by_ell(net2), "ell_label", "Lengthscale prior", "Total effect (straight line + GP), median and 95% CrI")
 p_2d <- plot_grid(by_ell(curv2), "ell_label", "Lengthscale prior", "GP effect only, median and 95% CrI")
-print(p_2a); print(p_2b); print(p_2c); print(p_2d)
+cond <- res[spec_key(specs[specs$method == "conditioning" & specs$ell_med == ell_mid, ])]
+net_conv <- bind_rows(lapply(cond, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net_conv)))
+curv_conv <- bind_rows(lapply(conv_labels, function(l) cbind(conv_label = l, curv2 %>% filter(method == "conditioning", ell_med == ell_mid))))
+net_conv$conv_label <- factor(net_conv$conv_label, conv_labels); curv_conv$conv_label <- factor(curv_conv$conv_label, conv_labels)
+p_2e <- plot_grid(net_conv, "conv_label", "Linear effect on", "Total effect (straight line + GP), median and 95% CrI")
+p_2f <- plot_grid(curv_conv, "conv_label", "Linear effect on", "GP effect only, median and 95% CrI")
+print(p_2a); print(p_2b); print(p_2c); print(p_2d); print(p_2e); print(p_2f)
 save_plot(p_2a, "plot_2a_total_by_method.png"); save_plot(p_2b, "plot_2b_gp_by_method.png")
 save_plot(p_2c, "plot_2c_total_by_lengthscale.png"); save_plot(p_2d, "plot_2d_gp_by_lengthscale.png")
+save_plot(p_2e, "plot_2e_total_by_convention.png"); save_plot(p_2f, "plot_2f_gp_by_convention.png")
 lab2 <- c(paste("projection, ell", ell_levels), paste("conditioning, ell", ell_mid))
 cmp2 <- bind_rows(lapply(names(vars), function(v)
   compare_waic(res[c(paste(v, "projection full", ell_levels), paste(v, "conditioning full", ell_mid))], lab2)))
