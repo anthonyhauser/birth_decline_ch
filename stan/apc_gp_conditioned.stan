@@ -14,9 +14,16 @@
 //   y[n] = a0 + a1*age[n] + a2*year[n] + f_age + f_yr + f_coh + u[woman[n]] + e[n]
 
 functions {
-  // variances S_j of the basis weights (squared-exponential kernel) at frequencies lam
-  vector spd(real alpha, real ell, vector lam) {
-    return square(alpha) * (sqrt(2 * pi()) * ell) * exp(-0.5 * square(ell) * square(lam));
+  // HSGP, squared-exponential kernel: square root of the spectral density at the M frequencies, and the sine basis on [-L, L]
+  vector diagSPD_EQ(real alpha, real rho, real L, int M) {
+    return alpha * sqrt(sqrt(2 * pi()) * rho) * exp(-0.25 * square(rho * pi() / 2 / L) * square(linspaced_vector(M, 1, M)));
+  }
+  matrix PHI_EQ(int N, int M, real L, vector x) {
+    return sin(diag_post_multiply(rep_matrix(pi() / (2 * L) * (x + L), M), linspaced_vector(M, 1, M))) / sqrt(L);
+  }
+  // the two linear constraints on the basis weights: C = A' W PHI (2 x M), A = [1, x], W = number of answers at each x
+  matrix constraint_matrix(matrix PHI, vector x, vector cnt) {
+    return append_col(rep_vector(1, rows(PHI)), x)' * diag_pre_multiply(cnt, PHI);
   }
   // conditioned basis weights: beta = beta0 - D C' (C D C')^-1 C beta0
   vector cond_beta(vector z, vector s, matrix C) {
@@ -33,13 +40,11 @@ data {
   array[N] int<lower=1, upper=W> woman;
   vector[N] age_c;
   vector[N] yr_c;
-  int<lower=1> M;
-  int<lower=1> G_age;  int<lower=1> G_yr;  int<lower=1> G_coh;
-  matrix[G_age, M] Phi_age;                // UNprojected bases
-  matrix[G_yr,  M] Phi_yr;
-  matrix[G_coh, M] Phi_coh;
-  matrix[2, M] C_age;  matrix[2, M] C_yr;  matrix[2, M] C_coh;   // constraints  A' W Phi
-  vector<lower=0>[M] lam_age;  vector<lower=0>[M] lam_yr;  vector<lower=0>[M] lam_coh;
+  int<lower=1> M;                          // number of basis functions (same for the three effects)
+  int<lower=1> G_age;  int<lower=1> G_yr;  int<lower=1> G_coh;     // number of distinct values
+  vector[G_age] x_age;  vector[G_yr] x_yr;  vector[G_coh] x_coh;   // distinct values, scaled to [-0.5, 0.5]
+  vector<lower=0>[G_age] cnt_age;  vector<lower=0>[G_yr] cnt_yr;  vector<lower=0>[G_coh] cnt_coh;   // answers at each value
+  real<lower=1> c_boundary;                // boundary factor: L = c_boundary * max(x)
   vector[G_age] age_g_c;                   // distinct ages minus mean(age)   (for the net effects)
   vector[G_yr]  yr_g_c;                    // distinct years minus mean(year)
   array[N] int<lower=1, upper=G_age> idx_age;
@@ -53,6 +58,17 @@ data {
   int<lower=0, upper=1> use_yr;
   int<lower=0, upper=1> use_coh;
 }
+transformed data {
+  real L_age = c_boundary * max(x_age);
+  real L_yr = c_boundary * max(x_yr);
+  real L_coh = c_boundary * max(x_coh);
+  matrix[G_age, M] PHI_age = PHI_EQ(G_age, M, L_age, x_age);
+  matrix[G_yr, M] PHI_yr = PHI_EQ(G_yr, M, L_yr, x_yr);
+  matrix[G_coh, M] PHI_coh = PHI_EQ(G_coh, M, L_coh, x_coh);
+  matrix[2, M] C_age = constraint_matrix(PHI_age, x_age, cnt_age);
+  matrix[2, M] C_yr = constraint_matrix(PHI_yr, x_yr, cnt_yr);
+  matrix[2, M] C_coh = constraint_matrix(PHI_coh, x_coh, cnt_coh);
+}
 parameters {
   real a0;
   real a1;
@@ -65,9 +81,9 @@ parameters {
   real<lower=0> sigma;
 }
 transformed parameters {
-  vector[G_age] f_age = use_age * (Phi_age * cond_beta(z_age, spd(alpha_age, ell_age, lam_age), C_age));
-  vector[G_yr]  f_yr  = use_yr * (Phi_yr  * cond_beta(z_yr,  spd(alpha_yr,  ell_yr,  lam_yr),  C_yr));
-  vector[G_coh] f_coh = use_coh * (Phi_coh * cond_beta(z_coh, spd(alpha_coh, ell_coh, lam_coh), C_coh));
+  vector[G_age] f_age = use_age * (PHI_age * cond_beta(z_age, square(diagSPD_EQ(alpha_age, ell_age, L_age, M)), C_age));
+  vector[G_yr]  f_yr  = use_yr * (PHI_yr * cond_beta(z_yr, square(diagSPD_EQ(alpha_yr, ell_yr, L_yr, M)), C_yr));
+  vector[G_coh] f_coh = use_coh * (PHI_coh * cond_beta(z_coh, square(diagSPD_EQ(alpha_coh, ell_coh, L_coh, M)), C_coh));
 }
 model {
   a0 ~ normal(y_mean, 5);

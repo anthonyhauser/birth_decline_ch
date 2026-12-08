@@ -53,26 +53,10 @@ res_path = paste0(code_root_path, "results/shp_apc/")
 dir.create(res_path, showWarnings = FALSE, recursive = TRUE)
 
 ##########################################
-#Basis of one GP, projected orthogonal to a constant and a straight line
-# x scaled to a unit range; HSGP sine basis on [-L, L], L = 1.25 * 0.5.
-# Weighted by the number of observations at each distinct x, so that
-#   sum_n f(x_n) = 0 and sum_n x_n f(x_n) = 0 over the observed data.
-make_basis = function(x, M, c = 1.25, method = "projection"){
-  ug  = sort(unique(x)); cnt = as.vector(table(x))
-  xs  = (ug - mean(range(ug))) / diff(range(ug)); L = c * 0.5
-  Phi = sapply(1:M, function(j) sqrt(1 / L) * sin(j * pi * (xs + L) / (2 * L)))
-  A   = cbind(1, xs); W = diag(cnt)
-  if(method == "projection"){            # basis projected orthogonal to a constant and a line
-    P = diag(length(ug)) - A %*% solve(t(A) %*% W %*% A) %*% t(A) %*% W
-    return(list(Phi = P %*% Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
-  }
-  if(method == "unconstrained"){         # centred only: mean 0 over the data (the intercept carries the level), slope free
-    one = matrix(1, length(ug), 1)
-    P0 = diag(length(ug)) - one %*% solve(t(one) %*% W %*% one) %*% t(one) %*% W
-    return(list(Phi = P0 %*% Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
-  }
-  # conditioning: raw basis + the 2 linear constraints  C beta = 0, C = A' W Phi (done inside Stan)
-  list(Phi = Phi, C = t(A) %*% W %*% Phi, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt)
+#Distinct values of one variable, scaled to [-0.5, 0.5]; the basis (HSGP) is built inside Stan
+make_grid = function(x){
+  ug = sort(unique(x))
+  list(x = (ug - mean(range(ug))) / diff(range(ug)), idx = match(x, ug), ug = ug, cnt = as.vector(table(x)))
 }
 
 ##########################################
@@ -92,19 +76,17 @@ keep = sample(unique(dat$idpers), min(n_women_max, n_distinct(dat$idpers)))
 dat  = dat %>% filter(idpers %in% keep)
 print(paste(nrow(dat), "answers from", n_distinct(dat$idpers), "women"))
 
-b_age = make_basis(dat$age, M, method = method); b_yr = make_basis(dat$yr, M, method = method)
-b_coh = make_basis(dat$cohort, M, method = method)
+b_age = make_grid(dat$age); b_yr = make_grid(dat$yr); b_coh = make_grid(dat$cohort)
 stan_data = list(
   N = nrow(dat), W = n_distinct(dat$idpers), y = dat$y, woman = match(dat$idpers, unique(dat$idpers)),
   age_c = dat$age - mean(dat$age), yr_c = dat$yr - mean(dat$yr),
   M = M, G_age = length(b_age$ug), G_yr = length(b_yr$ug), G_coh = length(b_coh$ug),
-  Phi_age = b_age$Phi, Phi_yr = b_yr$Phi, Phi_coh = b_coh$Phi,
-  lam_age = b_age$lam, lam_yr = b_yr$lam, lam_coh = b_coh$lam,
+  x_age = b_age$x, x_yr = b_yr$x, x_coh = b_coh$x,
+  cnt_age = b_age$cnt, cnt_yr = b_yr$cnt, cnt_coh = b_coh$cnt, c_boundary = 1.25,
   idx_age = b_age$idx, idx_yr = b_yr$idx, idx_coh = b_coh$idx,
   age_g_c = b_age$ug - mean(dat$age), yr_g_c = b_yr$ug - mean(dat$yr),
   y_mean = mean(dat$y), ell_med = ell_med, alpha_sd = alpha_sd, ell_sd = ell_sd,
   use_age = use_gp[1], use_yr = use_gp[2], use_coh = use_gp[3])
-if(method == "conditioning") stan_data = c(stan_data, list(C_age = b_age$C, C_yr = b_yr$C, C_coh = b_coh$C))
 
 ##########################################
 #Run model (compiled in the temporary folder of the job: no clash between the 12 jobs)
