@@ -2,8 +2,8 @@
 //
 //   y[n] = a0 + f_age(age[n]) + f_yr(year[n]) + f_coh(birth_year[n]) + u[woman[n]] + e[n]
 //
-// Each f_k is an ordinary HSGP (squared-exponential kernel) with the raw sine basis: no projection and no
-// conditioning, so each GP may contain a straight line. With the three GPs in the model, the straight-line
+// Each f_k is an HSGP (squared-exponential kernel). The basis passed as data is centred (mean 0 over the data, so the
+// intercept a0 carries the level) but NOT made orthogonal to a line, so each GP may contain a straight line. With the three GPs in the model, the straight-line
 // parts of age, period and cohort are NOT identified by the data (birth year = year - age): they are
 // determined by the priors only. Reduced models (use_* = 0) have two GPs and are identified.
 // Run with a wide, untruncated lengthscale prior (ell_sd large, no upper bound).
@@ -21,7 +21,7 @@ data {
   array[N] int<lower=1, upper=W> woman;
   int<lower=1> M;                          // number of basis functions (same for the three effects)
   int<lower=1> G_age;  int<lower=1> G_yr;  int<lower=1> G_coh;     // number of distinct values
-  matrix[G_age, M] Phi_age;                // raw bases
+  matrix[G_age, M] Phi_age;                // bases centred over the data (no constant)
   matrix[G_yr,  M] Phi_yr;
   matrix[G_coh, M] Phi_coh;
   vector<lower=0>[M] lam_age;  vector<lower=0>[M] lam_yr;  vector<lower=0>[M] lam_coh;   // frequencies

@@ -3,13 +3,13 @@
 # on one SHP variable and one prior lengthscale (one job of estimate_trend_shp_apc.job).
 #   y = a0 + a1*age + a2*year + f_age(age) + f_yr(year) + f_coh(birth year) + u[woman] + e
 # a1, a2: straight-line trends (identified combinations); f_*: GPs without straight-line part
-# (method unconstrained: y = a0 + f_age + f_yr + f_coh + u + e, plain GPs).
+# (method unconstrained: y = a0 + f_age + f_yr + f_coh + u + e, GPs centred, slope free).
 # Output: results/shp_apc/<save.date>_shp_apc_<var>_ell<ell>_<method>_<model>_n<n_women_max>_M<M>.RDS
 #   (curves, diagnostics and the draws of a1, a2, f_age, f_yr, f_coh)
 #
 # Arguments: var (pd80, pp20, pp21, pp22), ell_med (prior median lengthscale, fraction of the range),
 #            method (projection | conditioning: GPs made free of a straight line, plus slopes a1, a2;
-#                    unconstrained: plain GPs, no slopes, wide untruncated lengthscale prior (ell_sd = 0.8)),
+#                    unconstrained: GPs centred (mean 0) but with the slope free, no linear terms, wide untruncated lengthscale prior (ell_sd = 0.8)),
 #            model (full | noage | noperiod | nocohort: which GP is switched off; the two slopes always stay),
 #            save.date, [n_women_max = Inf], [M = 24]
 #   projection  : stan/apc_gp_constrained.stan (basis projected orthogonal to a constant and a line)
@@ -66,8 +66,11 @@ make_basis = function(x, M, c = 1.25, method = "projection"){
     P = diag(length(ug)) - A %*% solve(t(A) %*% W %*% A) %*% t(A) %*% W
     return(list(Phi = P %*% Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
   }
-  if(method == "unconstrained")          # raw basis, no constraint
-    return(list(Phi = Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
+  if(method == "unconstrained"){         # centred only: mean 0 over the data (the intercept carries the level), slope free
+    one = matrix(1, length(ug), 1)
+    P0 = diag(length(ug)) - one %*% solve(t(one) %*% W %*% one) %*% t(one) %*% W
+    return(list(Phi = P0 %*% Phi, C = NULL, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt))
+  }
   # conditioning: raw basis + the 2 linear constraints  C beta = 0, C = A' W Phi (done inside Stan)
   list(Phi = Phi, C = t(A) %*% W %*% Phi, lam = (1:M) * pi / (2 * L), idx = match(x, ug), ug = ug, cnt = cnt)
 }
