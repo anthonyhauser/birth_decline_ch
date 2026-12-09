@@ -84,6 +84,19 @@ read_result <- function(f){
 res <- setNames(lapply(files, read_result), specs$key)
 message(length(res), " results loaded from ", res_dir)
 
+# ---- 0) diagnostics of ALL the cluster fits found in res_dir (latest run of each configuration) ----
+all_files <- list.files(res_dir, pattern = paste0("_n", n_tag, "_M", M, "\\.RDS$"), full.names = TRUE)
+all_files <- sort(all_files)[!duplicated(sub("^.*/[0-9]+_", "", sort(all_files)), fromLast = TRUE)]
+diag_all <- bind_rows(lapply(all_files, function(f){
+  d <- readRDS(f)$diagnostic
+  data.frame(var = d$var, method = d$method, model = d$model, ell_med = d$ell_med, n_women = d$n_women, n_obs = d$n_obs,
+             n_divergent = d$n_divergent, n_treedepth = d$n_treedepth, max_rhat = d$max_rhat, min_ess_bulk = d$min_ess_bulk)
+})) %>% arrange(method, var, model, ell_med) %>% mutate(ok = n_divergent == 0 & max_rhat <= 1.05)
+write.csv(diag_all, file.path(out_dir, "table_0_diagnostics.csv"), row.names = FALSE)
+cat("\n0) diagnostics of all fits (max_rhat and min_ess_bulk over all saved variables; ok = no divergence and max_rhat <= 1.05)\n")
+print(diag_all %>% mutate(across(where(is.numeric), ~ round(.x, 3))) %>% as.data.frame(), row.names = FALSE)
+cat(sum(diag_all$ok), "of", nrow(diag_all), "fits ok\n")
+
 # ---- plots and tables ----
 compare_waic <- function(fits, labels){   # WAIC differences vs the best fit of one question (same women)
   d <- bind_rows(lapply(seq_along(fits), function(i) cbind(label = labels[i], fits[[i]]$diag)))
