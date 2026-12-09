@@ -148,12 +148,15 @@ curv_conv <- bind_rows(lapply(conv_labels, function(l) cbind(conv_label = l, cur
 net_conv$conv_label <- factor(net_conv$conv_label, conv_labels); curv_conv$conv_label <- factor(curv_conv$conv_label, conv_labels)
 p_2e <- plot_grid(net_conv, "conv_label", "Linear effect on", "Total effect (straight line + GP), median and 95% CrI")
 p_2f <- plot_grid(curv_conv, "conv_label", "Linear effect on", "GP effect only, median and 95% CrI")
-# three approaches side by side: best two-effect model, full model with cohort slope 0, full model with the smallest sum of squared slopes
+# three approaches side by side, for each question: 1. best two-effect model (highest WAIC in table 1), 2. full model with the straight line
+# carried by the same two variables as the best model, 3. full model with the smallest sum of squared slopes
+best <- cmp1 %>% group_by(var) %>% slice_max(elpd_waic, n = 1) %>% ungroup() %>% dplyr::select(var, best_label = label)
+print(as.data.frame(best), row.names = FALSE)
 net_min <- bind_rows(lapply(cond, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net_min)))
-approach_lab <- c("1. best model: age + period (no cohort)", "2. full model, cohort slope = 0", "3. full model, smallest sum of squared slopes")
+approach_lab <- c("1. best two-effect model", "2. full model, linear effect on the two variables of the best model", "3. full model, smallest sum of squared slopes")
 cols_keep <- c("var", "effect", "x", "est", "lwb", "upb")
-net_app <- bind_rows(cbind(net1 %>% filter(model == "nocohort") %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[1]),
-                     cbind(net_conv %>% filter(conv_label == "age + period") %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[2]),
+net_app <- bind_rows(cbind(net1 %>% semi_join(best, by = c("var", "model_label" = "best_label")) %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[1]),
+                     cbind(net_conv %>% semi_join(best, by = c("var", "conv_label" = "best_label")) %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[2]),
                      cbind(net_min %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[3]))
 net_app$approach <- factor(net_app$approach, approach_lab)
 p_2g <- plot_grid(net_app, "approach", "Approach", "Total effect, median and 95% CrI")
