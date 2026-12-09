@@ -45,7 +45,7 @@ waic_pointwise <- function(ll){   # WAIC by woman from the marginal log-likeliho
   p <- apply(ll, 2, var)
   list(elpd_i = lppd - p, p_i = p)
 }
-# total effect (straight line + GP) for given slopes (per year of age, calendar year, birth year); slopes are vectors over the draws
+# total effect (straight line + GP) on the yearly grids, for given slopes (per year of age, calendar year, birth year); slopes are vectors over the draws
 conv_labels <- c("age + period", "age + cohort", "period + cohort")
 net_from_slopes <- function(r, sl){
   dr <- r$draws
@@ -54,8 +54,8 @@ net_from_slopes <- function(r, sl){
     m <- as.matrix(dr[, grep(paste0("^", name, "\\["), colnames(dr)), drop = FALSE]) + outer(slope, x - mean_x)
     data.frame(effect = effect, x = x, est = apply(m, 2, median), lwb = apply(m, 2, quantile, 0.025), upb = apply(m, 2, quantile, 0.975))
   }
-  rbind(one("f_age", sl$age, r$x$age, xmean$age, effects[1]), one("f_yr", sl$yr, r$x$yr, xmean$yr, effects[2]),
-        one("f_coh", sl$coh, r$x$cohort, xmean$coh, effects[3]))
+  rbind(one("f_age_new", sl$age, r$x_grid$age, xmean$age, effects[1]), one("f_yr_new", sl$yr, r$x_grid$yr, xmean$yr, effects[2]),
+        one("f_coh_new", sl$coh, r$x_grid$cohort, xmean$coh, effects[3]))
 }
 # the three conventions: the straight line is carried by two of the three variables (the third one gets no slope)
 net_by_convention <- function(r){
@@ -75,7 +75,7 @@ read_result <- function(f){
   w <- waic_pointwise(r$ll_woman)
   net_conv <- if(d$method == "conditioning") net_by_convention(r) else NULL
   net_min <- if(d$method == "conditioning") net_min_l2(r) else NULL
-  list(net = r$net_effect, curv = r$curve_effect, net_conv = net_conv, net_min = net_min, elpd_i = w$elpd_i, p_i = w$p_i,
+  list(net = r$net_grid, curv = r$curve_grid, net_conv = net_conv, net_min = net_min, elpd_i = w$elpd_i, p_i = w$p_i,
        diag = data.frame(var = d$var, method = d$method, model = d$model, ell_med = d$ell_med,
                          n_women = d$n_women, n_obs = d$n_obs, n_divergent = d$n_divergent,
                          max_rhat = max(pr$rhat, na.rm = TRUE), min_ess = min(pr$ess_bulk, na.rm = TRUE),
