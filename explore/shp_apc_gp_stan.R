@@ -21,7 +21,7 @@ effects <- c("Age (years)", "Period (calendar year)", "Cohort (birth year)")
 specs <- rbind(
   expand.grid(var = names(vars), method = "unconstrained", model = c("noage", "noperiod", "nocohort"), ell_med = ell_mid, stringsAsFactors = FALSE),
   expand.grid(var = names(vars), method = "projection", model = "full", ell_med = ell_levels, stringsAsFactors = FALSE),
-  expand.grid(var = names(vars), method = "conditioning", model = "full", ell_med = ell_mid, stringsAsFactors = FALSE))
+  expand.grid(var = names(vars), method = "conditioning", model = "full", ell_med = ell_levels, stringsAsFactors = FALSE))
 specs$key <- paste(specs$var, specs$method, specs$model, specs$ell_med)
 
 # ---- check that the cluster results exist ----
