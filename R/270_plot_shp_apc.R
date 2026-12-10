@@ -51,14 +51,16 @@ get_shp_apc_approaches = function(shp, vars, ell_unconstrained = 0.3, ell_full =
 #Figure: one row per item, one column per effect, colour = approach
 plot_shp_apc_approaches = function(net_app, var_labels){
   net_app$variable = factor(net_app$var, names(var_labels), var_labels)
-  ggplot(net_app, aes(x, est, colour = approach, fill = approach)) +
+  # approaches 2 and 3 are identical when the age and period slopes have the same sign (cohort slope 0 in both): different line types keep both visible
+  ggplot(net_app, aes(x, est, colour = approach, fill = approach, linetype = approach)) +
     geom_hline(yintercept = 0, colour = "grey50", linewidth = 0.4) +
     geom_ribbon(aes(ymin = lwb, ymax = upb), alpha = 0.15, colour = NA) +
-    geom_line() +
+    geom_line(linewidth = 0.8) +
+    scale_linetype_manual(values = c("solid", "dashed", "dotted")) +
     facet_grid(variable ~ effect, scales = "free", labeller = labeller(variable = label_wrap_gen(22))) +
     scale_colour_manual(values = c("#0072B2", "#D55E00", "#009E73")) +
     scale_fill_manual(values = c("#0072B2", "#D55E00", "#009E73")) +
-    labs(x = NULL, y = "Total effect on the answer, median and 95% CrI", colour = NULL, fill = NULL) +
-    guides(colour = guide_legend(nrow = 3), fill = guide_legend(nrow = 3)) +
+    labs(x = NULL, y = "Total effect on the answer, median and 95% CrI", colour = NULL, fill = NULL, linetype = NULL) +
+    guides(colour = guide_legend(nrow = 3), fill = guide_legend(nrow = 3), linetype = guide_legend(nrow = 3)) +
     theme_bw() + theme(legend.position = "bottom")
 }
