@@ -36,3 +36,23 @@ load_shp_apc_results = function(specs, res_path = "results/shp_apc/", save.date 
   rownames(diag) = NULL
   list(diag = diag, res = res)
 }
+
+################################################################################
+# WAIC table of the three models with two effects (unconstrained GPs) for each item, WAIC computed by woman (log scale, higher is better):
+#   lppd: log-likelihood (log of the posterior mean of the marginal likelihood of each woman, summed over women)
+#   p_waic: effective number of parameters; waic = lppd - p_waic
+#   d_lppd, d_waic, se_d_waic: differences with the best model (highest WAIC) of the item, and standard error of the difference in WAIC
+################################################################################
+get_shp_apc_waic = function(shp, vars, ell_unconstrained = 0.3){
+  model_label = c(nocohort = "age + period", noperiod = "age + cohort", noage = "period + cohort")
+  bind_rows(lapply(vars, function(v){
+    fits = shp$res[paste(v, "unconstrained", names(model_label), ell_unconstrained)]
+    d = data.frame(var = v, model = unname(model_label),
+                   lppd = sapply(fits, function(r) sum(r$elpd_i + r$p_i)), p_waic = sapply(fits, function(r) sum(r$p_i)),
+                   waic = sapply(fits, function(r) sum(r$elpd_i)))
+    best = which.max(d$waic)
+    d$d_lppd = d$lppd - d$lppd[best]; d$d_waic = d$waic - d$waic[best]
+    d$se_d_waic = sapply(seq_along(fits), function(i) if(i == best) NA_real_ else sqrt(length(fits[[i]]$elpd_i) * var(fits[[i]]$elpd_i - fits[[best]]$elpd_i)))
+    d
+  }))
+}

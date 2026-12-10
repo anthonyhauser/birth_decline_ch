@@ -657,6 +657,22 @@ shp_net_app = get_shp_apc_approaches(shp, vars = names(shp_labels))
 ```
 
 ```{r, echo=FALSE}
+#| label: tbl-shp-waic
+#| tbl-cap: "**Comparison of the models including two of the three effects (age, period, cohort) for each item.** WAIC computed for each woman's set of answers (marginal likelihood), on the log scale: higher is better. Log-likelihood: log of the posterior mean of the likelihood; WAIC = log-likelihood minus the effective number of parameters. Differences are relative to the best model of each item (SE: standard error of the difference in WAIC)."
+shp_waic = get_shp_apc_waic(shp, vars = names(shp_labels))
+shp_waic_tab = data.frame(Item = ifelse(duplicated(shp_waic$var), "", shp_labels[shp_waic$var]),
+                          Model = shp_waic$model,
+                          `Log-likelihood` = formatC(shp_waic$lppd, format = "f", digits = 1, big.mark = ","),
+                          `Effective number of parameters` = formatC(shp_waic$p_waic, format = "f", digits = 1),
+                          WAIC = formatC(shp_waic$waic, format = "f", digits = 1, big.mark = ","),
+                          `Difference in log-likelihood` = ifelse(is.na(shp_waic$se_d_waic), "0 (best)", formatC(shp_waic$d_lppd, format = "f", digits = 1)),
+                          `Difference in WAIC (SE)` = ifelse(is.na(shp_waic$se_d_waic), "0 (best)",
+                                                              paste0(formatC(shp_waic$d_waic, format = "f", digits = 1), " (", formatC(shp_waic$se_d_waic, format = "f", digits = 1), ")")),
+                          check.names = FALSE)
+knitr::kable(shp_waic_tab, align = c("l", "l", rep("r", 5)), row.names = FALSE)
+```
+
+```{r, echo=FALSE}
 #| label: fig-shp-approaches
 #| fig-cap: "**Effects of age, calendar year and birth cohort on attitudes, under three approaches to the age-period-cohort identification problem.** Rows: items; columns: effects. Blue: best model including two of the three effects (highest WAIC). Orange: model with the three effects, the linear trend being carried by the two variables of the best model. Green: model with the three effects, the linear trend being allocated so that the sum of the absolute values of the three slopes is minimal. Lines: posterior median; bands: 95% credible interval; effects are centred (answer scale 0-10, number of children for the first item)."
 #| fig-width: 9
