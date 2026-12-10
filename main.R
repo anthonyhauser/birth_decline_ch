@@ -302,6 +302,15 @@ if(FALSE){
 shp = load_shp_apc_results(specs, res_path = "results/shp_apc/", save.date = "20261208", n_women_max = Inf, M = 24)
 print(shp$diag)
 
+#main results: best model of each item and figure of the three approaches (also in reports/supp_figures.qmd)
+if(FALSE){
+  shp_labels = c(pd80 = "Total number of children wanted", pp20 = "Women penalized in Switzerland",
+                 pp21 = "Personally penalized vs opposite sex", pp22 = "Favours more steps to promote women")
+  shp_net_app = get_shp_apc_approaches(shp, vars = names(shp_labels))
+  print(unique(shp_net_app[, c("var", "best_model")]))
+  print(plot_shp_apc_approaches(shp_net_app, shp_labels))
+}
+
 ################################################################################################################################################################
 #report and figures
 old_configs = list(
