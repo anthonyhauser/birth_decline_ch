@@ -455,6 +455,28 @@ knitr::kable(variable_table_df, row.names = FALSE, format = "pipe",   # pipe tab
 
 For each municipality, the relative excess birth between 2017 and 2025 is the sum of the excess births divided by the sum of the expected births over the period, computed in each posterior draw. For each municipality-level variable, we computed the Pearson correlation with the relative excess birth across municipalities, weighted by the number of women aged 15-50 in the municipality, so that each municipality counts proportionally to its population and the more precisely estimated large municipalities dominate. To assess the role of population density, we also computed the partial correlation, i.e. the correlation after removing, for both the variable and the excess, the part explained by population density (weighted linear regression), and compared it with the unadjusted correlation. The correlation (and the partial correlation) was computed in each posterior draw of the excess birth; we report the median and the 95% credible interval (95% CrI) over the draws.
 
+## Attitudes in the Swiss Household Panel
+
+### Data
+
+We used the SHP personal questionnaire and kept the answers of women aged 15–50 at the interview, from 2000 to 2023. Four items were analysed, each separately. Total number of children wanted (pd80; asked from 2002): "All in all, how many children would you like to have?" (number of children, capped at 10). Three gender items, each scored 0–10: "Do you have the feeling that in Switzerland women are penalized compared with men in certain areas, if 0 means 'not at all penalized' and 10 'strongly penalized'?" (pp20); "Do you, in your everyday life, feel penalized compared with the opposite sex, if 0 means 'not at all penalized' and 10 'strongly penalized'?" (pp21); and "Are you in favour of Switzerland taking more steps to ensure the promotion of women, if 0 means 'not at all in favour' and 10 'totally in favour'?" (pp22).
+
+### Model
+
+For each item, the answer of woman $i$ at age $a$ in year $t$ (birth year $c = t - a$) was modelled as a normal variable whose mean is an intercept plus effects of age, calendar year and birth cohort. A woman-specific random intercept captured the correlation between her repeated answers. Each effect is characterised by a Gaussian process (GP) with a squared-exponential kernel, approximated with 24 basis functions (Hilbert-space approximation [@riutort-mayol_practical_2022]). We assumed a half-normal prior for the amplitude and a log-normal prior for the lengthscale, with a median of 0.3 of the range of the variable. Models were fitted in Stan with 4 chains, and we checked that all parameters had R-hat below 1.05 and that the fitting had no divergence.
+
+Age, period and cohort (APC) effects cannot all be identified, because the three variables are perfectly collinear ($c = t - a$). Only the curvature of each effect and two combinations of the linear trends are identified, but not their allocation among age, period and cohort [@carstensen_age-period-cohort_2007]. We therefore carried out two complementary analyses.
+
+### Analysis 1: selection of two effects
+
+We fitted models with only two of the three effects (without age, without period or without cohort) using GPs. We compared the three models using the widely applicable information criterion (WAIC) [@watanabe_asymptotic_2010]. WAIC is almost equivalent to the posterior distribution of the log-likelihood of the data here, as the penalty term is comparable across the three models.
+
+The WAIC was computed at the individual level (i.e., using the marginal likelihood of an individual) rather than at the response level (i.e., using the conditional likelihood) to avoid that models including a cohort effect are disadvantaged. As cohort is constant within an individual, models that do not include a cohort effect will have a comparatively better goodness-of-fit with the conditional likelihood, as the individual random effect will absorb part of that effect. In the marginal likelihood, the random effect is integrated out, leading to a likelihood for each individual that does not depend on the realised random effect [@millar_conditional_2018].
+
+### Analysis 2: model with three non-linear effects
+
+We then fitted a model containing the three GPs, from which any straight line was removed by conditioning, together with the two identified slope combinations. The remaining ambiguity is the allocation of the linear trend among age, period and cohort. We considered two allocations. First, we assumed that the linear trend is split between the two variables selected in the first analysis for each outcome. Second, we chose the allocation that minimises the sum of the absolute values of the slopes of the three variables. This keeps the effects within realistic values, which is not guaranteed a priori by the model because of the APC identification issue. Curves are posterior medians with 95% credible intervals for the effect function, without residual or individual variation, and are shown on a yearly grid of ages, years and birth years.
+
 # Additional figures
 
 ```{r, results='asis'}
