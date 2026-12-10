@@ -266,10 +266,41 @@ rbindlist(corr_df) %>% filter(adjust_var == "pop_dens_building", adjust_type == 
 
 ################################################################################################################################################################
 #SHP data
-#data cleaning?
-#range of analyses considered: item, model, prior, variables etc
-#model run (one function for each analysis considered, i.e., each line)
-#save model
+#data cleaning (once): reads the raw SHP files, cleans and saves savepoint/cleaned_shp_p_df.RDS
+if(FALSE){
+  p_df = load_shp_data()
+}
+p_df = readRDS(paste0(code_root_path, "savepoint/cleaned_shp_p_df.RDS"))
+
+#range of analyses considered: items, models, priors
+specs = get_shp_apc_specs(vars                 = c("pd80", "pp20", "pp21", "pp22"),
+                          full_methods         = c("projection", "conditioning"),
+                          full_ell             = c(0.1, 0.3, 0.6),
+                          full_ell_sd          = 0.3,
+                          unconstrained_models = c("noage", "noperiod", "nocohort"),
+                          unconstrained_ell    = 0.3,
+                          unconstrained_ell_sd = 0.8)
+
+#model run: one fit per row of specs, saved in results/shp_apc/ (skipped if the file exists, unless rerun = TRUE)
+#on the cluster, each job runs one row (cluster/estimate_trend_shp_apc.job)
+if(FALSE){
+  lapply(seq_len(nrow(specs)), function(i)
+    fit_shp_apc_gp(p_df,
+                   shp_var        = specs$var[i],
+                   method         = specs$method[i],
+                   model          = specs$model[i],
+                   ell_med        = specs$ell_med[i],
+                   ell_sd         = specs$ell_sd[i],
+                   adapt_delta    = 0.99,
+                   max_treedepth  = 12,
+                   save.date      = "20261208",
+                   res_path       = "results/shp_apc/",
+                   rerun          = FALSE))
+}
+
+#load the results and check the diagnostics
+shp = load_shp_apc_results(specs, res_path = "results/shp_apc/", save.date = "20261208", n_women_max = Inf, M = 24)
+print(shp$diag)
 
 ################################################################################################################################################################
 #report and figures

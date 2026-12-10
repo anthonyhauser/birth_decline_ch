@@ -1,194 +1,200 @@
-# load_shp_data = function(){
-#   #load data
-#   data_p<-read.spss("data/shp_data/Data_SPSS/SHP-Data-Longfile-SPSS/SHPLONG_P_USER.sav",
-#                    to.data.frame = TRUE,
-#                    add.undeclared.levels="no",# Does not convert to factor in case of numeric SPSS levels (not labels), and still converts to factor if the SPSS levels are characters
-#                    use.missings = TRUE)# Missing coded as NA without any distinction
-#   data_h<-read.spss("data/shp_data/Data_SPSS/SHP-Data-Longfile-SPSS/SHPLONG_H_USER.sav",
-#                     to.data.frame = TRUE,
-#                     add.undeclared.levels="no",# Does not convert to factor in case of numeric SPSS levels (not labels), and still converts to factor if the SPSS levels are characters
-#                     use.missings = TRUE)# Missing coded as NA without any distinction
-# 
-#   #variables
-#   #personal data
-#   variables_p_df = data.frame(var= c("idhous","year", "idpers", "filter","pdate", "status","plingu",#"idint",
-#                                      "age","sex",
-#                                      "pd80", "pd81", "pd82",
-#                                      "pd90", "pd91", "pd92", "pd93", "pd94", "pd95",
-#                                      "pp20", "pp21", "pp22", "pp23"),
-#                               def =  c("Identification number of household",
-#                                        "Year",
-#                                        "identification number of the person",
-#                                        "Identification of the survey",
-#                                        "Date of personal interview",
-#                                        "Type of interviews completed: grid, proxy, personal",
-#                                        "Interview language",# "Identification number of interviewer",
-# 
-#                                        "Age in year of interview",
-#                                        "Sex",
-# 
-#                                        "Total number children wanted",
-#                                        "Child wanted in the next 24 months",
-#                                        "Ideal family size",
-# 
-#                                        "Opinion on family: marriage is an outdated institution",
-#                                        "Opinion on family: job preserves independance",
-#                                        "Opinion on family: child suffers with working mother",
-#                                        "Opinion on family: child suffers with unmaried parents",
-#                                        "Opinion on family: happiness of a child living with a single parent",
-#                                        "Opinion on family: happiness of a child living with same-sex parents",
-# 
-#                                        "Gender: Women in general penalized",
-#                                        "Gender: Personnally penalized",
-#                                        "Gender: In favour of measures",
-#                                        "Gender: Personal action" ))
-#   #household data
-#   variables_h_df = data.frame(var= c("idhous","year", "refper", "filter", "hmode","hdate","stathh","sthhre",#"idint"
-#                                      "nbkid",
-#                                      "canton",
-#                                      "ctn_abbr",
-#                                      "hf52"),
-#                               def =  c("Identification number of household",
-#                                        "Year",
-#                                        "Identification of reference person",
-#                                        "Identification of the survey",
-#                                        "Mode of data collection",
-#                                        "Date of household interview with reference person",
-#                                        "Status household questionnaire",
-#                                        "Reason for not completing household questionnaire",#"Identification number of interviewer",
-#                                        "Number of children in household: 0 to 17 years",
-#                                        "Canton of residence",
-#                                        "Canton of residence (abbr)",
-#                                        "External help: Child care: Monthly expenses"))
-#   #all variables
-#   variables_df = rbind(variables_p_df,
-#                        variables_h_df %>% filter(!(var %in% variables_p_df$var))) %>%
-#     dplyr::mutate(group = dplyr::case_when(
-#                             var %in% c("idhous", "idpers", "refper") ~ "identifiers",
-#                             var %in% c("year", "pdate", "hdate") ~ "time",
-#                             var %in% c("status", "hmode", "filter", "stathh", "sthhre") ~ "survey_process",
-#                             var %in% c("age", "sex", "plingu", "canton") ~ "sociodemographics",
-#                             var %in% c("pd80","nbkid") ~ "number_of_children",
-#                             var %in% c("pd81") ~ "child_wanted",
-#                             grepl("^pd", var) ~ "family_opinions_preferences",
-#                             grepl("^pp", var) ~ "gender_attitudes",
-#                             var %in% c("hf52") ~ "household_children_economics",
-#                             TRUE ~ NA )) %>%
-#     dplyr::mutate(is_reg_var = ifelse(group %in% c("family_opinions_preferences","gender_attitudes","household_children_economics",
-#                                                    "number_of_children","child_wanted"), 1, 0),
-#                  type = case_when(var %in% c("pd81") ~ "factor_2lev_n_y",
-#                                    var %in% c("pd90", "pd91", "pd92", "pd93", "pp20", "pp21", "pp22", "pp23")  ~  "factor_11lev_0_10",
-#                                    var %in% c("pd80", "pd82","nbkid")  ~ "numeric_max10",
-#                                    var %in% c("pd94", "pd95")  ~ "factor_11lev_0_10",
-#                                    var %in% c("hf52") ~ "numeric",
-#                                    TRUE ~ NA))
-# 
-# 
-#   #details on questions:
-#   #pp20-23: data\shp_data\Documentation\SHP_Questionnaires\W2_2000\QuestionML-P-W2.pdf pages 321-24
-#   #pd80-82: data\shp_data\Documentation\SHP_Questionnaires\W4_2002\QuestionML-P-W4.pdf pages 270-1
-#   #pd90-93: data\shp_data\Documentation\SHP_Questionnaires\W4_2002\QuestionML-P-W4.pdf pages 344-7
-#   #pd994-95: data\shp_data\Documentation\SHP_Questionnaires\W4_2021\QuestionML-P-W23.pdf pages 322-23
-# 
-# 
-#   #clean data
-#   data_p = data_p %>%
-#     as.data.frame() %>%
-#     dplyr::select(variables_p_df$var) %>%
-#     filter(status %in% c("individual questionnaire","grid only")) %>%
-#     dplyr::mutate(pdate = as.POSIXct(pdate, origin = "1582-10-14", tz = "UTC"),
-#                   pyear = year(pdate))
-#   data_h = data_h %>%
-#     as.data.frame() %>%
-#     dplyr::select(any_of(variables_h_df$var)) %>%
-#     dplyr::mutate(ctn_abbr = toupper(substr(canton, 1, 2))) %>% dplyr::select(-canton) %>%
-#     dplyr::mutate(hdate = as.POSIXct(hdate, origin = "1582-10-14", tz = "UTC"),
-#                   hyear = year(hdate))
-# 
-#   #check levels
-#   if(FALSE){
-#    data_p %>%
-#       dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
-#       glimpse()
-#    data_h %>%
-#       dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
-#       glimpse()
-# 
-#   #factor variables: always 11 levels, already in correct order from 0 to 10
-#   data_p %>%
-#     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
-#     dplyr::select(where(is.factor)) %>%
-#     lapply(levels)
-#   data_h %>%
-#     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
-#     dplyr::select(where(is.factor)) %>%
-#     lapply(levels)
-# 
-#   #numeric variables:
-#   data_p %>%
-#     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
-#     dplyr::select(where(is.numeric)) %>%
-#     lapply(function(x) sort(unique(x)))
-#   data_h %>%
-#     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
-#     dplyr::select(where(is.numeric)) %>%
-#     lapply(function(x) sort(unique(x)))
-# 
-#   #pd80, pd81: limit at 10
-#   #pd94-95: should be factor from 0 to 10
-#   }
-# 
-#   #convert class
-#   data_p <- data_p %>%
-#     dplyr::mutate(dplyr::across(.cols =any_of(variables_df %>% filter(type=="factor_2lev_n_y") %>% pull(var)),
-#                                 ~ as.numeric(factor(.x, levels = c("no","yes")))-1),
-#                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="factor_11lev_0_10") %>% pull(var)),
-#                                 ~ as.numeric(.x)),
-#                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric_max10") %>% pull(var)),
-#                                 ~ pmin(10,.x)),
-#                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric") %>% pull(var)),
-#                                 ~ as.numeric(.x)))
-#   data_h <- data_h %>%
-#     dplyr::mutate(dplyr::across(.cols =any_of(variables_df %>% filter(type=="factor_2lev_n_y") %>% pull(var)),
-#                                 ~ as.numeric(factor(.x, levels = c("no","yes")))-1),
-#                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="factor_11lev_0_10") %>% pull(var)),
-#                                 ~ as.numeric(.x)),
-#                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric_max10") %>% pull(var)),
-#                                 ~ pmin(10,.x)),
-#                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric") %>% pull(var)),
-#                                 ~ as.numeric(.x)))
-# 
-# 
-#   #check missing
-#   if(FALSE){
-#     #ctn_abbr
-#     data_h %>% filter(is.na(ctn_abbr))# idhous=66735 missing ctn_abr
-#     data_h %>% filter(idhous==66735) %>% pull(ctn_abbr) %>% na.omit() %>% unique() #idhous=66735 is AG
-#   }
-#   #assign
-#   data_h = data_h %>%
-#     dplyr::mutate(ctn_abbr = if_else(idhous==66735,"AG",ctn_abbr))
-# 
-#   #combine data_p with data_h
-#   p_df = data_p %>%
-#     left_join(data_h %>% rename(filterh = filter),by=c("idhous","year"),
-#               relationship = "many-to-one")
-# 
-#   if(FALSE){
-#     #check that each row of data_p binds with exactly 1 row of data_h:
-#     #1) not more than 1 row as, with the relationship = "many-to-one", it would return an error otherwise
-#     #2) not 0 row as no missing ctn_abbr
-#     data_h %>% filter(is.na(ctn_abbr))
-# 
-#     #check if filter is the same between data_p and data_p
-#     p_df %>% filter(filter!=filterh)
-#   }
-#   #remove filterh as same as filter
-#   p_df = p_df %>% dplyr::select(-filterh) %>%
-#     group_by(idpers) %>% dplyr::mutate(year_start = min(year),
-#                                        age_start = min(age)) %>% ungroup()
-# 
-#   saveRDS(p_df,paste0(code_root_path,"savepoint/cleaned_shp_p_df.RDS"))
+load_shp_data = function(){
+   #load data
+   data_p<-read.spss("data/shp_data/Data_SPSS/SHP-Data-Longfile-SPSS/SHPLONG_P_USER.sav",
+                    to.data.frame = TRUE,
+                    add.undeclared.levels="no",# Does not convert to factor in case of numeric SPSS levels (not labels), and still converts to factor if the SPSS levels are characters
+                    use.missings = TRUE)# Missing coded as NA without any distinction
+   data_h<-read.spss("data/shp_data/Data_SPSS/SHP-Data-Longfile-SPSS/SHPLONG_H_USER.sav",
+                     to.data.frame = TRUE,
+                     add.undeclared.levels="no",# Does not convert to factor in case of numeric SPSS levels (not labels), and still converts to factor if the SPSS levels are characters
+                     use.missings = TRUE)# Missing coded as NA without any distinction
+ 
+   #variables
+   #personal data
+   variables_p_df = data.frame(var= c("idhous","year", "idpers", "filter","pdate", "status","plingu",#"idint",
+                                      "age","sex",
+                                      "pd80", "pd81", "pd82",
+                                      "pd90", "pd91", "pd92", "pd93", "pd94", "pd95",
+                                      "pp20", "pp21", "pp22", "pp23"),
+                               def =  c("Identification number of household",
+                                        "Year",
+                                        "identification number of the person",
+                                        "Identification of the survey",
+                                        "Date of personal interview",
+                                        "Type of interviews completed: grid, proxy, personal",
+                                        "Interview language",# "Identification number of interviewer",
+ 
+                                        "Age in year of interview",
+                                        "Sex",
+ 
+                                        "Total number children wanted",
+                                        "Child wanted in the next 24 months",
+                                        "Ideal family size",
+ 
+                                        "Opinion on family: marriage is an outdated institution",
+                                        "Opinion on family: job preserves independance",
+                                        "Opinion on family: child suffers with working mother",
+                                        "Opinion on family: child suffers with unmaried parents",
+                                        "Opinion on family: happiness of a child living with a single parent",
+                                        "Opinion on family: happiness of a child living with same-sex parents",
+ 
+                                        "Gender: Women in general penalized",
+                                        "Gender: Personnally penalized",
+                                        "Gender: In favour of measures",
+                                        "Gender: Personal action" ))
+   #household data
+   variables_h_df = data.frame(var= c("idhous","year", "refper", "filter", "hmode","hdate","stathh","sthhre",#"idint"
+                                      "nbkid",
+                                      "canton",
+                                      "ctn_abbr",
+                                      "hf52"),
+                               def =  c("Identification number of household",
+                                        "Year",
+                                        "Identification of reference person",
+                                        "Identification of the survey",
+                                        "Mode of data collection",
+                                        "Date of household interview with reference person",
+                                        "Status household questionnaire",
+                                        "Reason for not completing household questionnaire",#"Identification number of interviewer",
+                                        "Number of children in household: 0 to 17 years",
+                                        "Canton of residence",
+                                        "Canton of residence (abbr)",
+                                        "External help: Child care: Monthly expenses"))
+   #all variables
+   variables_df = rbind(variables_p_df,
+                        variables_h_df %>% filter(!(var %in% variables_p_df$var))) %>%
+     dplyr::mutate(group = dplyr::case_when(
+                             var %in% c("idhous", "idpers", "refper") ~ "identifiers",
+                             var %in% c("year", "pdate", "hdate") ~ "time",
+                             var %in% c("status", "hmode", "filter", "stathh", "sthhre") ~ "survey_process",
+                             var %in% c("age", "sex", "plingu", "canton") ~ "sociodemographics",
+                             var %in% c("pd80","nbkid") ~ "number_of_children",
+                             var %in% c("pd81") ~ "child_wanted",
+                             grepl("^pd", var) ~ "family_opinions_preferences",
+                             grepl("^pp", var) ~ "gender_attitudes",
+                             var %in% c("hf52") ~ "household_children_economics",
+                             TRUE ~ NA )) %>%
+     dplyr::mutate(is_reg_var = ifelse(group %in% c("family_opinions_preferences","gender_attitudes","household_children_economics",
+                                                    "number_of_children","child_wanted"), 1, 0),
+                  type = case_when(var %in% c("pd81") ~ "factor_2lev_n_y",
+                                    var %in% c("pd90", "pd91", "pd92", "pd93", "pp20", "pp21", "pp22", "pp23")  ~  "factor_11lev_0_10",
+                                    var %in% c("pd80", "pd82","nbkid")  ~ "numeric_max10",
+                                    var %in% c("pd94", "pd95")  ~ "factor_11lev_0_10",
+                                    var %in% c("hf52") ~ "numeric",
+                                    TRUE ~ NA))
+ 
+ 
+   #details on questions:
+   #pp20-23: data\shp_data\Documentation\SHP_Questionnaires\W2_2000\QuestionML-P-W2.pdf pages 321-24
+   #pd80-82: data\shp_data\Documentation\SHP_Questionnaires\W4_2002\QuestionML-P-W4.pdf pages 270-1
+   #pd90-93: data\shp_data\Documentation\SHP_Questionnaires\W4_2002\QuestionML-P-W4.pdf pages 344-7
+   #pd994-95: data\shp_data\Documentation\SHP_Questionnaires\W4_2021\QuestionML-P-W23.pdf pages 322-23
+ 
+ 
+   #clean data
+   data_p = data_p %>%
+     as.data.frame() %>%
+     dplyr::select(variables_p_df$var) %>%
+     filter(status %in% c("individual questionnaire","grid only")) %>%
+     dplyr::mutate(pdate = as.POSIXct(pdate, origin = "1582-10-14", tz = "UTC"),
+                   pyear = year(pdate))
+   data_h = data_h %>%
+     as.data.frame() %>%
+     dplyr::select(any_of(variables_h_df$var)) %>%
+     dplyr::mutate(ctn_abbr = toupper(substr(canton, 1, 2))) %>% dplyr::select(-canton) %>%
+     dplyr::mutate(hdate = as.POSIXct(hdate, origin = "1582-10-14", tz = "UTC"),
+                   hyear = year(hdate))
+ 
+   #check levels
+   if(FALSE){
+    data_p %>%
+       dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
+       glimpse()
+    data_h %>%
+       dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
+       glimpse()
+ 
+   #factor variables: always 11 levels, already in correct order from 0 to 10
+   data_p %>%
+     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
+     dplyr::select(where(is.factor)) %>%
+     lapply(levels)
+   data_h %>%
+     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
+     dplyr::select(where(is.factor)) %>%
+     lapply(levels)
+ 
+   #numeric variables:
+   data_p %>%
+     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
+     dplyr::select(where(is.numeric)) %>%
+     lapply(function(x) sort(unique(x)))
+   data_h %>%
+     dplyr::select(any_of(variables_df %>% filter(is_reg_var==1) %>% pull(var))) %>%
+     dplyr::select(where(is.numeric)) %>%
+     lapply(function(x) sort(unique(x)))
+ 
+   #pd80, pd81: limit at 10
+   #pd94-95: should be factor from 0 to 10
+   }
+ 
+   #convert class
+   data_p <- data_p %>%
+     dplyr::mutate(dplyr::across(.cols =any_of(variables_df %>% filter(type=="factor_2lev_n_y") %>% pull(var)),
+                                 ~ as.numeric(factor(.x, levels = c("no","yes")))-1),
+                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="factor_11lev_0_10") %>% pull(var)),
+                                 ~ as.numeric(.x) - 1),   # factor with 11 levels in the order 0 to 10: as.numeric() gives 1 to 11, so 1 is subtracted
+                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric_max10") %>% pull(var)),
+                                 ~ pmin(10,.x)),
+                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric") %>% pull(var)),
+                                 ~ as.numeric(.x)))
+  #the 11-level items must now be between 0 and 10
+  vars_11lev = intersect(variables_df %>% filter(type=="factor_11lev_0_10") %>% pull(var), colnames(data_p))
+  if(!all(unlist(data_p[, vars_11lev]) %in% c(0:10, NA))) stop("11-level items are not between 0 and 10")
+   data_h <- data_h %>%
+     dplyr::mutate(dplyr::across(.cols =any_of(variables_df %>% filter(type=="factor_2lev_n_y") %>% pull(var)),
+                                 ~ as.numeric(factor(.x, levels = c("no","yes")))-1),
+                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="factor_11lev_0_10") %>% pull(var)),
+                                 ~ as.numeric(.x) - 1),   # factor with 11 levels in the order 0 to 10: as.numeric() gives 1 to 11, so 1 is subtracted
+                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric_max10") %>% pull(var)),
+                                 ~ pmin(10,.x)),
+                   dplyr::across(.cols = any_of(variables_df %>% filter(type=="numeric") %>% pull(var)),
+                                 ~ as.numeric(.x)))
+ 
+ 
+   #check missing
+   if(FALSE){
+     #ctn_abbr
+     data_h %>% filter(is.na(ctn_abbr))# idhous=66735 missing ctn_abr
+     data_h %>% filter(idhous==66735) %>% pull(ctn_abbr) %>% na.omit() %>% unique() #idhous=66735 is AG
+   }
+   #assign
+   data_h = data_h %>%
+     dplyr::mutate(ctn_abbr = if_else(idhous==66735,"AG",ctn_abbr))
+ 
+   #combine data_p with data_h
+   p_df = data_p %>%
+     left_join(data_h %>% rename(filterh = filter),by=c("idhous","year"),
+               relationship = "many-to-one")
+ 
+   if(FALSE){
+     #check that each row of data_p binds with exactly 1 row of data_h:
+     #1) not more than 1 row as, with the relationship = "many-to-one", it would return an error otherwise
+     #2) not 0 row as no missing ctn_abbr
+     data_h %>% filter(is.na(ctn_abbr))
+ 
+     #check if filter is the same between data_p and data_p
+     p_df %>% filter(filter!=filterh)
+   }
+   #remove filterh as same as filter
+   p_df = p_df %>% dplyr::select(-filterh) %>%
+     group_by(idpers) %>% dplyr::mutate(year_start = min(year),
+                                        age_start = min(age)) %>% ungroup()
+ 
+   saveRDS(p_df,paste0(code_root_path,"savepoint/cleaned_shp_p_df.RDS"))
+  return(p_df)
+}
+
 #   #check missing (NA or "._duplicate")
 #   if(FALSE){
 #     df = p_df %>%
