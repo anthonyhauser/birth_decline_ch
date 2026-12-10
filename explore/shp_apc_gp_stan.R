@@ -65,16 +65,17 @@ net_by_convention <- function(r){
                  list(age = 0 * a1, yr = a1 + a2, coh = -a1))
   bind_rows(lapply(seq_along(slopes), function(i) cbind(conv_label = conv_labels[i], net_from_slopes(r, slopes[[i]]))))
 }
-# the decomposition with the smallest sum of squared slopes: cohort slope g = (a2 - a1) / 3, age = a1 + g, period = a2 - g
-net_min_l2 <- function(r){
-  a1 <- r$draws$a1; a2 <- r$draws$a2; g <- (a2 - a1) / 3
+# the decomposition with the smallest sum of absolute slopes |age| + |period| + |cohort|: cohort slope g, age = a1 + g, period = a2 - g
+# the minimum is at the median of the three break points (-a1, a2, 0), draw by draw
+net_min_l1 <- function(r){
+  a1 <- r$draws$a1; a2 <- r$draws$a2; g <- pmax(pmin(-a1, a2), pmin(pmax(-a1, a2), 0))
   net_from_slopes(r, list(age = a1 + g, yr = a2 - g, coh = g))
 }
 read_result <- function(f){
   r <- readRDS(f); d <- r$diagnostic; pr <- r$parameters
   w <- waic_pointwise(r$ll_woman)
   net_conv <- if(d$method == "conditioning") net_by_convention(r) else NULL
-  net_min <- if(d$method == "conditioning") net_min_l2(r) else NULL
+  net_min <- if(d$method == "conditioning") net_min_l1(r) else NULL
   list(net = r$net_grid, curv = r$curve_grid, net_conv = net_conv, net_min = net_min, elpd_i = w$elpd_i, p_i = w$p_i,
        diag = data.frame(var = d$var, method = d$method, model = d$model, ell_med = d$ell_med,
                          n_women = d$n_women, n_obs = d$n_obs, n_divergent = d$n_divergent,
@@ -149,11 +150,11 @@ net_conv$conv_label <- factor(net_conv$conv_label, conv_labels); curv_conv$conv_
 p_2e <- plot_grid(net_conv, "conv_label", "Linear effect on", "Total effect (straight line + GP), median and 95% CrI")
 p_2f <- plot_grid(curv_conv, "conv_label", "Linear effect on", "GP effect only, median and 95% CrI")
 # three approaches side by side, for each question: 1. best two-effect model (highest WAIC in table 1), 2. full model with the straight line
-# carried by the same two variables as the best model, 3. full model with the smallest sum of squared slopes
+# carried by the same two variables as the best model, 3. full model with the smallest sum of absolute slopes
 best <- cmp1 %>% group_by(var) %>% slice_max(elpd_waic, n = 1) %>% ungroup() %>% dplyr::select(var, best_label = label)
 print(as.data.frame(best), row.names = FALSE)
 net_min <- bind_rows(lapply(cond, function(r) cbind(r$diag[, c("var", "method", "model", "ell_med")], r$net_min)))
-approach_lab <- c("1. best two-effect model", "2. full model, linear effect on the two variables of the best model", "3. full model, smallest sum of squared slopes")
+approach_lab <- c("1. best two-effect model", "2. full model, linear effect on the two variables of the best model", "3. full model, smallest sum of absolute slopes")
 cols_keep <- c("var", "effect", "x", "est", "lwb", "upb")
 net_app <- bind_rows(cbind(net1 %>% semi_join(best, by = c("var", "model_label" = "best_label")) %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[1]),
                      cbind(net_conv %>% semi_join(best, by = c("var", "conv_label" = "best_label")) %>% dplyr::select(all_of(cols_keep)), approach = approach_lab[2]),
