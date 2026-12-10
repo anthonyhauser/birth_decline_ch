@@ -240,8 +240,8 @@ municipalities. These values were set to zero. To account for migration
 between municipalities (approximately 6\% per year), municipal estimates
 were shrunk towards the national estimate \(q_{\mathrm{CH},a}\),
 calculated using the same approach:
-\[q^{*}_{m,a} = 0.94\cdot q_{m,a} + 0.06\,q_{\mathrm{CH},a}.\] For age
-15, we used the estimate for age 16 to avoid an empty population at
+\[q^{*}_{m,a} = 0.94\cdot q_{m,a} + 0.06\cdot q_{\mathrm{CH},a}.\] For
+age 15, we used the estimate for age 16 to avoid an empty population at
 risk. The reconstruction covers 2011--2024, as municipality-level
 population counts by age were only available for these years at the time
 of computation.
@@ -363,6 +363,90 @@ the unadjusted correlation. The correlation (and the partial
 correlation) was computed in each posterior draw of the excess birth; we
 report the median and the 95\% credible interval (95\% CrI) over the
 draws.
+
+\subsection{Attitudes in the Swiss Household
+Panel}\label{attitudes-in-the-swiss-household-panel}
+
+\subsubsection{Data}\label{data}
+
+We used the SHP personal questionnaire and kept the answers of women
+aged 15--50 at the interview, from 2000 to 2023. Four items were
+analysed, each separately. Total number of children wanted (pd80; asked
+from 2002): ``All in all, how many children would you like to have?''
+(number of children, capped at 10). Three gender items, each scored
+0--10: ``Do you have the feeling that in Switzerland women are penalized
+compared with men in certain areas, if 0 means `not at all penalized'
+and 10 `strongly penalized'?'' (pp20); ``Do you, in your everyday life,
+feel penalized compared with the opposite sex, if 0 means `not at all
+penalized' and 10 `strongly penalized'?'' (pp21); and ``Are you in
+favour of Switzerland taking more steps to ensure the promotion of
+women, if 0 means `not at all in favour' and 10 `totally in favour'?''
+(pp22).
+
+\subsubsection{Model}\label{model}
+
+For each item, the answer of woman \(i\) at age \(a\) in year \(t\)
+(birth year \(c = t - a\)) was modelled as a normal variable whose mean
+is an intercept plus effects of age, calendar year and birth cohort. A
+woman-specific random intercept captured the correlation between her
+repeated answers. Each effect is characterised by a Gaussian process
+(GP) with a squared-exponential kernel, approximated with 24 basis
+functions (Hilbert-space
+approximation\textsuperscript{\citeproc{ref-riutort-mayol_practical_2022}{5}}).
+We assumed a half-normal prior for the amplitude and a log-normal prior
+for the lengthscale, with a median of 0.3 of the range of the variable.
+Models were fitted in Stan with 4 chains, and we checked that all
+parameters had R-hat below 1.05 and that the fitting had no divergence.
+
+Age, period and cohort (APC) effects cannot all be identified, because
+the three variables are perfectly collinear (\(c = t - a\)). Only the
+curvature of each effect and two combinations of the linear trends are
+identified, but not their allocation among age, period and
+cohort\textsuperscript{\citeproc{ref-carstensen_age-period-cohort_2007}{6}}.
+We therefore carried out two complementary analyses.
+
+\subsubsection{Analysis 1: selection of two
+effects}\label{analysis-1-selection-of-two-effects}
+
+We fitted models with only two of the three effects (without age,
+without period or without cohort) using GPs. We compared the three
+models using the widely applicable information criterion
+(WAIC)\textsuperscript{\citeproc{ref-watanabe_asymptotic_2010}{7}}. WAIC
+is almost equivalent to the posterior distribution of the log-likelihood
+of the data here, as the penalty term is comparable across the three
+models.
+
+The WAIC was computed at the individual level (i.e., using the marginal
+likelihood of an individual) rather than at the response level (i.e.,
+using the conditional likelihood) to avoid that models including a
+cohort effect are disadvantaged. As cohort is constant within an
+individual, models that do not include a cohort effect will have a
+comparatively better goodness-of-fit with the conditional likelihood, as
+the individual random effect will absorb part of that effect. In the
+marginal likelihood, the random effect is integrated out, leading to a
+likelihood for each individual that does not depend on the realised
+random
+effect\textsuperscript{\citeproc{ref-millar_conditional_2018}{8}}.
+
+\subsubsection{Analysis 2: model with three non-linear
+effects}\label{analysis-2-model-with-three-non-linear-effects}
+
+We then fitted a model containing the three GPs, from which any straight
+line was removed by conditioning, together with the two identified slope
+combinations. The remaining ambiguity is the allocation of the linear
+trend among age, period and cohort. We considered two allocations.
+First, we assumed that the linear trend is split between the two
+variables selected in the first analysis for each outcome. Second, we
+chose the allocation that minimises the sum of the absolute values of
+the slopes of the three variables. This keeps the effects within
+realistic values, which is not guaranteed a priori by the model because
+of the APC identification issue. Curves are posterior medians with 95\%
+credible intervals for the effect function, without residual or
+individual variation, and are shown on a yearly grid of ages, years and
+birth years. Note that when the two identified slope combinations have
+the same sign, this gives no linear trend to the cohort, leading to the
+same allocation as the first approach, given that the selected pair is
+age and period.
 
 \section{Additional figures}\label{additional-figures}
 
@@ -802,6 +886,30 @@ variable deciles}}
 
 \end{figure}%
 
+\subsection{Attitudes in the Swiss Household
+Panel}\label{attitudes-in-the-swiss-household-panel-1}
+
+\begin{figure}[H]
+
+\centering{
+
+\pandocbounded{\includegraphics[keepaspectratio]{supmat_files/figure-pdf/fig-shp-approaches-1.pdf}}
+
+}
+
+\caption{\label{fig-shp-approaches}\textbf{Effects of age, calendar year
+and birth cohort on attitudes, under three approaches to the
+age-period-cohort identification problem.} Rows: items; columns:
+effects. Blue: best model including two of the three effects (highest
+WAIC). Orange: model with the three effects, the linear trend being
+carried by the two variables of the best model. Green: model with the
+three effects, the linear trend being allocated so that the sum of the
+absolute values of the three slopes is minimal. Lines: posterior median;
+bands: 95\% credible interval; effects are centred (answer scale 0-10,
+number of children for the first item).}
+
+\end{figure}%
+
 \newpage{}
 
 \section*{References}\label{references}
@@ -834,6 +942,38 @@ Medical Weekly} 2023; \textbf{153}: 40028.}
 \CSLRightInline{Federal Statistical Office (FSO). Popular votes (results
 at municipal level since 1960). 2026.
 \url{https://www.pxweb.bfs.admin.ch/pxweb/fr/px-x-1703030000_101/-/px-x-1703030000_101.px/}.}
+
+\bibitem[\citeproctext]{ref-riutort-mayol_practical_2022}
+\CSLLeftMargin{5 }%
+\CSLRightInline{Riutort-Mayol G, Bürkner P-C, Andersen MR, Solin A,
+Vehtari A. \href{https://doi.org/10.1007/s11222-022-10167-2}{Practical
+{Hilbert} space approximate {Bayesian} {Gaussian} processes for
+probabilistic programming}. \emph{Statistics and Computing} 2022;
+\textbf{33}: 17.}
+
+\bibitem[\citeproctext]{ref-carstensen_age-period-cohort_2007}
+\CSLLeftMargin{6 }%
+\CSLRightInline{Carstensen B.
+\href{https://doi.org/10.1002/sim.2764}{Age-period-cohort models for the
+{Lexis} diagram}. \emph{Statistics in Medicine} 2007; \textbf{26}:
+3018--45.}
+
+\bibitem[\citeproctext]{ref-watanabe_asymptotic_2010}
+\CSLLeftMargin{7 }%
+\CSLRightInline{Watanabe S.
+\href{http://jmlr.org/papers/v11/watanabe10a.html}{Asymptotic
+{Equivalence} of {Bayes} {Cross} {Validation} and {Widely} {Applicable}
+{Information} {Criterion} in {Singular} {Learning} {Theory}}.
+\emph{Journal of Machine Learning Research} 2010; \textbf{11}:
+3571--94.}
+
+\bibitem[\citeproctext]{ref-millar_conditional_2018}
+\CSLLeftMargin{8 }%
+\CSLRightInline{Millar RB.
+\href{https://doi.org/10.1007/s11222-017-9736-8}{Conditional vs marginal
+estimation of the predictive loss of hierarchical models using {WAIC}
+and cross-validation}. \emph{Statistics and Computing} 2018;
+\textbf{28}: 375--85.}
 
 \end{CSLReferences}
 
