@@ -263,6 +263,14 @@ for(adjust_var in c("pop_dens_building", "n_pop")){
 }
 rbindlist(corr_df) %>% filter(adjust_var == "pop_dens_building", adjust_type == "continuous", sample == "all") %>% print()
 
+
+################################################################################################################################################################
+#SHP data
+#data cleaning?
+#range of analyses considered: item, model, prior, variables etc
+#model run (one function for each analysis considered, i.e., each line)
+#save model
+
 ################################################################################################################################################################
 #report and figures
 old_configs = list(
