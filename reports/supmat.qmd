@@ -665,7 +665,7 @@ shp_waic_tab = data.frame(Item = ifelse(duplicated(shp_waic$var), "", shp_labels
                           `Log-likelihood` = formatC(shp_waic$lppd, format = "f", digits = 1, big.mark = ","),
                           `Effective number of parameters` = formatC(shp_waic$p_waic, format = "f", digits = 1),
                           WAIC = formatC(shp_waic$waic, format = "f", digits = 1, big.mark = ","),
-                          `Difference in log-likelihood` = ifelse(is.na(shp_waic$se_d_waic), "0 (best)", formatC(shp_waic$d_lppd, format = "f", digits = 1)),
+                          `Difference in log-likelihood` = formatC(shp_waic$d_lppd, format = "f", digits = 1),
                           `Difference in WAIC (SE)` = ifelse(is.na(shp_waic$se_d_waic), "0 (best)",
                                                               paste0(formatC(shp_waic$d_waic, format = "f", digits = 1), " (", formatC(shp_waic$se_d_waic, format = "f", digits = 1), ")")),
                           check.names = FALSE)
