@@ -647,6 +647,23 @@ for (i in 1:5) {
 }
 ```
 
+## Attitudes in the Swiss Household Panel
+
+```{r, include=FALSE}
+shp_labels = c(pd80 = "Total number of children wanted", pp20 = "Women penalized in Switzerland",
+               pp21 = "Personally penalized vs opposite sex", pp22 = "Favours more steps to promote women")
+shp = load_shp_apc_results(get_shp_apc_specs(vars = names(shp_labels)), res_path = "results/shp_apc/", save.date = "20261208")
+shp_net_app = get_shp_apc_approaches(shp, vars = names(shp_labels))
+```
+
+```{r, echo=FALSE}
+#| label: fig-shp-approaches
+#| fig-cap: "**Effects of age, calendar year and birth cohort on attitudes, under three approaches to the age-period-cohort identification problem.** Rows: items; columns: effects. Blue: best model including two of the three effects (highest WAIC). Orange: model with the three effects, the linear trend being carried by the two variables of the best model. Green: model with the three effects, the linear trend being allocated so that the sum of the absolute values of the three slopes is minimal. Lines: posterior median; bands: 95% credible interval; effects are centred (answer scale 0-10, number of children for the first item)."
+#| fig-width: 9
+#| fig-height: 10
+plot_shp_apc_approaches(shp_net_app, shp_labels)
+```
+
 {{< pagebreak >}}
 
 # References {.unnumbered}
