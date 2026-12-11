@@ -266,14 +266,15 @@ fig3_txt = 'excess_birth_adj2_mun_df %>%
 # without the density / land-use indicators that are highly correlated with pop_dens_building
 selected_vars = c("pop_dens_building", "prop_individual_houses", "rel_empl_mean", "sep",
                   "votation_paternity_leave", "votation_reduce_childcare_tax",
-                  "votation_family_tax_education_support", "votation_womens_suffrage")
+                  "votation_family_tax_education_support", "votation_womens_suffrage",
+                  "urban_rural_type2")
 
 fig4_txt ='
 childless_plot = ifelse(length(unique(excess_by_ntiles_df$childless))==2,TRUE,FALSE)
-excess_by_ntiles_df %>% 
+p4a = excess_by_ntiles_df %>% 
   left_join(explanatory_var_df %>% 
               dplyr::mutate(explanatory_var = paste0(explanatory_var,"_ntile")),by="explanatory_var") %>% 
-  filter(!is.na(explanatory_var2), explanatory_var %in% paste0(selected_vars,"_ntile"), childless==childless_plot) %>% 
+  filter(!is.na(explanatory_var2), explanatory_var %in% paste0(setdiff(selected_vars, "urban_rural_type2"),"_ntile"), childless==childless_plot) %>% 
   dplyr::mutate(explanatory_var2 = factor(explanatory_var2, levels = explanatory_var_df$explanatory_var2[explanatory_var_df$explanatory_var %in% selected_vars])) %>% 
   ggplot(aes(x = ntile, y = rel_exc_mean, ymin = rel_exc_lwb, ymax = rel_exc_upb))+
   geom_ribbon(alpha = 0.2) +
@@ -282,7 +283,9 @@ excess_by_ntiles_df %>%
   geom_hline(aes(yintercept = 0), linetype = 2)+
   scale_x_continuous(name="Population decile",breaks=c(1:10))+
   scale_y_continuous(name="Relative excess birth",labels = scales::percent)+
-  facet_wrap(explanatory_var2~.,ncol=2)'
+  facet_wrap(explanatory_var2~.,ncol=2)
+p4b = plot_excess_typology(excess_by_ntiles_df, childless_plot)
+plot_grid(p4a, p4b, ncol = 1, labels = c("A.", "B."), rel_heights = c(3, 1.4))'
 
 fig5_txt = '
 rel_pop_detctz_df = pop_detctz_df %>% 
@@ -412,7 +415,7 @@ if(file.exists(p_childless_file)){
 
 ```{r, echo=FALSE}
 #| label: tbl-variables
-#| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles** (Figure 4 in main text and supplementary figures below)."
+#| tbl-cap: "**Municipality-level variables used to stratify the relative excess birth by deciles or, for the urban-rural typology, by category** (Figure 4 in main text and supplementary figures below)."
 #| tbl-colwidths: [31, 54, 15]    # relative widths of Variable / Definition / Reference
 # one row per selected variable (see selected_vars above), same order and titles as in the figures
 variable_definition = c(
@@ -427,7 +430,8 @@ variable_definition = c(
   votation_paternity_leave = "Share of yes votes in the federal popular vote on the paternity leave extension (2020), by municipality (population-weighted when historical municipalities were merged).",
   votation_reduce_childcare_tax = "Share of yes votes in the federal popular vote on the tax deduction for childcare costs (2020), by municipality (population-weighted when historical municipalities were merged).",
   votation_family_tax_education_support = "Share of yes votes in the federal popular vote on the family tax and education allowance initiative (2015), by municipality (population-weighted when historical municipalities were merged).",
-  votation_womens_suffrage = "Share of yes votes in the federal popular vote on women's suffrage (1971), by municipality (population-weighted when historical municipalities were merged)."
+  votation_womens_suffrage = "Share of yes votes in the federal popular vote on women's suffrage (1971), by municipality (population-weighted when historical municipalities were merged).",
+  urban_rural_type2 = "Municipal typology of the Federal Statistical Office (2020), classifying municipalities into nine categories based on density, size and accessibility."
 )
 # bib keys of manuscript/birth_decline_ch_bib_AH.bib (same as in the Methods text)
 variable_reference = c(
@@ -437,7 +441,8 @@ variable_reference = c(
   rel_empl_mean = "fso_statent_2023",
   sep = "panczak_swiss_2023",
   votation_paternity_leave = "fso_votations_2026", votation_reduce_childcare_tax = "fso_votations_2026",
-  votation_family_tax_education_support = "fso_votations_2026", votation_womens_suffrage = "fso_votations_2026")
+  votation_family_tax_education_support = "fso_votations_2026", votation_womens_suffrage = "fso_votations_2026",
+  urban_rural_type2 = "fso_urban_rural_2026")
 tbl_df = explanatory_var_df[explanatory_var_df$explanatory_var %in% selected_vars, ]
 variable_table_df = data.frame(
   Variable   = tbl_df$explanatory_var2,      # plot titles only (no R variable names)
@@ -589,9 +594,9 @@ for (i in 1:5) {
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot4_", i),
 
-    '#| fig-cap: "**Relative excess birth stratified by variable deciles**"',
+    '#| fig-cap: "**Relative excess birth stratified by municipality-level variables**. A. Municipalities ordered by each variable and grouped into population deciles. B. Categories of the urban-rural typology of the municipalities (nine types, groups of different population size). Panel A: line and band, posterior median and 95% credible interval; panel B: points and bars, posterior median and 95% credible interval."',
     "#| fig-width: 10",
-    "#| fig-height: 10",
+    "#| fig-height: 13",
     "",
 
     fig4_txt,

@@ -85,7 +85,8 @@ explanatory_var_df <- data.frame(
     "votation_paternity_leave",
     "votation_reduce_childcare_tax",
     "votation_family_tax_education_support",
-    "votation_womens_suffrage"
+    "votation_womens_suffrage",
+    "urban_rural_type2"
   ),
   explanatory_var2 = c(
     "Population density",
@@ -99,7 +100,8 @@ explanatory_var_df <- data.frame(
     "Share of votes in favour of paternity leave extension (2020)",
     "Share of votes in favour of childcare tax deduction (2020)",
     "Share of votes in favour of family tax and education allowance initiative (2015)",
-    "Share of votes in favour of women's suffrage (1971)"
+    "Share of votes in favour of women's suffrage (1971)",
+    "Urban-rural typology (nine categories)"
   )
 )
 
