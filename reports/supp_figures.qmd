@@ -453,7 +453,7 @@ for (i in 1:5) {
    "```{r, echo=FALSE}",
     paste0("#| label: fig-plot4_", i),
 
-    '#| fig-cap: "**Relative excess birth stratified by municipality-level variables**. A. Municipalities ordered by each variable and grouped into population deciles. B. Categories of the urban-rural typology of the municipalities (nine types, groups of different population size)."',
+    '#| fig-cap: "**Relative excess birth stratified by municipality-level variables**. A. Municipalities ordered by each variable and grouped into population deciles. B. Categories of the urban-rural typology of the municipalities (nine types, groups of different population size). The aggregated municipality of Appenzell (0.15% of the population) is not shown, as its four communes belong to different categories."',
     "#| fig-width: 10",
     "#| fig-height: 14",
     "",
