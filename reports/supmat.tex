@@ -287,8 +287,9 @@ the figures below), with their definition and source.
   >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1500}}@{}}
 
 \caption{\label{tbl-variables}\textbf{Municipality-level variables used
-to stratify the relative excess birth by deciles} (Figure 4 in main text
-and supplementary figures below).}
+to stratify the relative excess birth by deciles or, for the urban-rural
+typology, by category} (Figure 4 in main text and supplementary figures
+below).}
 
 \tabularnewline
 
@@ -340,6 +341,10 @@ Share of votes in favour of women's suffrage (1971) & Share of yes votes
 in the federal popular vote on women's suffrage (1971), by municipality
 (population-weighted when historical municipalities were merged). &
 \textsuperscript{\citeproc{ref-fso_votations_2026}{4}} \\
+Urban-rural typology (nine categories) & Municipal typology of the
+Federal Statistical Office (2020), classifying municipalities into nine
+categories based on density, size and accessibility. &
+\textsuperscript{\citeproc{ref-fso_urban_rural_2026}{5}} \\
 
 \end{longtable}
 
@@ -392,7 +397,7 @@ woman-specific random intercept captured the correlation between her
 repeated answers. Each effect is characterised by a Gaussian process
 (GP) with a squared-exponential kernel, approximated with 24 basis
 functions (Hilbert-space
-approximation\textsuperscript{\citeproc{ref-riutort-mayol_practical_2022}{5}}).
+approximation\textsuperscript{\citeproc{ref-riutort-mayol_practical_2022}{6}}).
 We assumed a half-normal prior for the amplitude and a log-normal prior
 for the lengthscale, with a median of 0.3 of the range of the variable.
 Models were fitted in Stan with 4 chains, and we checked that all
@@ -402,7 +407,7 @@ Age, period and cohort (APC) effects cannot all be identified, because
 the three variables are perfectly collinear (\(c = t - a\)). Only the
 curvature of each effect and two combinations of the linear trends are
 identified, but not their allocation among age, period and
-cohort\textsuperscript{\citeproc{ref-carstensen_age-period-cohort_2007}{6}}.
+cohort\textsuperscript{\citeproc{ref-carstensen_age-period-cohort_2007}{7}}.
 We therefore carried out two complementary analyses.
 
 \subsubsection{Analysis 1: selection of two
@@ -411,7 +416,7 @@ effects}\label{analysis-1-selection-of-two-effects}
 We fitted models with only two of the three effects (without age,
 without period or without cohort) using GPs. We compared the three
 models using the widely applicable information criterion
-(WAIC)\textsuperscript{\citeproc{ref-watanabe_asymptotic_2010}{7}}. WAIC
+(WAIC)\textsuperscript{\citeproc{ref-watanabe_asymptotic_2010}{8}}. WAIC
 is almost equivalent to the posterior distribution of the log-likelihood
 of the data here, as the penalty term is comparable across the three
 models.
@@ -426,7 +431,7 @@ the individual random effect will absorb part of that effect. In the
 marginal likelihood, the random effect is integrated out, leading to a
 likelihood for each individual that does not depend on the realised
 random
-effect\textsuperscript{\citeproc{ref-millar_conditional_2018}{8}}.
+effect\textsuperscript{\citeproc{ref-millar_conditional_2018}{9}}.
 
 \subsubsection{Analysis 2: model with three non-linear
 effects}\label{analysis-2-model-with-three-non-linear-effects}
@@ -479,7 +484,14 @@ deciles}\label{excess-birth-by-variable-deciles}
 }
 
 \caption{\label{fig-plot4_1}\textbf{Relative excess birth stratified by
-variable deciles}}
+municipality-level variables}. A. Municipalities ordered by each
+variable and grouped into population deciles. B. Categories of the
+urban-rural typology of the municipalities (nine types, groups of
+different population size). The aggregated municipality of Appenzell
+(0.15\% of the population) is not shown, as its four communes belong to
+different categories. Panel A: line and band, posterior median and 95\%
+credible interval; panel B: points and bars, posterior median and 95\%
+credible interval.}
 
 \end{figure}%
 
@@ -608,7 +620,14 @@ deciles}\label{excess-birth-by-variable-deciles-1}
 }
 
 \caption{\label{fig-plot4_2}\textbf{Relative excess birth stratified by
-variable deciles}}
+municipality-level variables}. A. Municipalities ordered by each
+variable and grouped into population deciles. B. Categories of the
+urban-rural typology of the municipalities (nine types, groups of
+different population size). The aggregated municipality of Appenzell
+(0.15\% of the population) is not shown, as its four communes belong to
+different categories. Panel A: line and band, posterior median and 95\%
+credible interval; panel B: points and bars, posterior median and 95\%
+credible interval.}
 
 \end{figure}%
 
@@ -693,7 +712,14 @@ deciles}\label{excess-birth-by-variable-deciles-2}
 }
 
 \caption{\label{fig-plot4_3}\textbf{Relative excess birth stratified by
-variable deciles}}
+municipality-level variables}. A. Municipalities ordered by each
+variable and grouped into population deciles. B. Categories of the
+urban-rural typology of the municipalities (nine types, groups of
+different population size). The aggregated municipality of Appenzell
+(0.15\% of the population) is not shown, as its four communes belong to
+different categories. Panel A: line and band, posterior median and 95\%
+credible interval; panel B: points and bars, posterior median and 95\%
+credible interval.}
 
 \end{figure}%
 
@@ -796,7 +822,14 @@ deciles}\label{excess-birth-by-variable-deciles-3}
 }
 
 \caption{\label{fig-plot4_4}\textbf{Relative excess birth stratified by
-variable deciles}}
+municipality-level variables}. A. Municipalities ordered by each
+variable and grouped into population deciles. B. Categories of the
+urban-rural typology of the municipalities (nine types, groups of
+different population size). The aggregated municipality of Appenzell
+(0.15\% of the population) is not shown, as its four communes belong to
+different categories. Panel A: line and band, posterior median and 95\%
+credible interval; panel B: points and bars, posterior median and 95\%
+credible interval.}
 
 \end{figure}%
 
@@ -882,12 +915,81 @@ deciles}\label{excess-birth-by-variable-deciles-4}
 }
 
 \caption{\label{fig-plot4_5}\textbf{Relative excess birth stratified by
-variable deciles}}
+municipality-level variables}. A. Municipalities ordered by each
+variable and grouped into population deciles. B. Categories of the
+urban-rural typology of the municipalities (nine types, groups of
+different population size). The aggregated municipality of Appenzell
+(0.15\% of the population) is not shown, as its four communes belong to
+different categories. Panel A: line and band, posterior median and 95\%
+credible interval; panel B: points and bars, posterior median and 95\%
+credible interval.}
 
 \end{figure}%
 
 \subsection{Attitudes in the Swiss Household
 Panel}\label{attitudes-in-the-swiss-household-panel-1}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2284}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0988}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0926}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1914}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0617}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1790}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1481}}@{}}
+
+\caption{\label{tbl-shp-waic}\textbf{Comparison of the models including
+two of the three effects (age, period, cohort) for each item.} WAIC
+computed for each woman's set of answers (marginal likelihood), on the
+log scale: higher is better. Log-likelihood: log of the posterior mean
+of the likelihood; WAIC = log-likelihood minus the effective number of
+parameters. Differences are relative to the best model of each item (SE:
+standard error of the difference in WAIC).}
+
+\tabularnewline
+
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Log-likelihood
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Effective number of parameters
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+WAIC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Difference in log-likelihood
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+Difference in WAIC (SE)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Total number of children wanted & age + period & -53,592.6 & 43.9 &
+-53,636.5 & 0.0 & 0 (best) \\
+& age + cohort & -53,619.9 & 46.5 & -53,666.4 & -27.3 & -29.8 (14.0) \\
+& period + cohort & -53,636.9 & 37.7 & -53,674.6 & -44.3 & -38.0
+(16.8) \\
+Women penalized in Switzerland & age + period & -74,886.3 & 25.0 &
+-74,911.3 & 0.0 & 0 (best) \\
+& age + cohort & -74,954.1 & 22.7 & -74,976.8 & -67.8 & -65.5 (16.2) \\
+& period + cohort & -75,061.7 & 18.2 & -75,079.9 & -175.4 & -168.6
+(23.5) \\
+Personally penalized vs opposite sex & age + period & -78,778.6 & 22.0 &
+-78,800.5 & 0.0 & 0 (best) \\
+& age + cohort & -78,835.9 & 22.6 & -78,858.5 & -57.4 & -58.0 (14.3) \\
+& period + cohort & -78,908.5 & 16.5 & -78,925.0 & -130.0 & -124.5
+(19.0) \\
+Favours more steps to promote women & age + period & -78,346.3 & 21.6 &
+-78,367.8 & 0.0 & 0 (best) \\
+& age + cohort & -78,406.9 & 22.9 & -78,429.8 & -60.7 & -62.0 (15.3) \\
+& period + cohort & -78,398.3 & 17.8 & -78,416.1 & -52.0 & -48.2
+(14.3) \\
+
+\end{longtable}
 
 \begin{figure}[H]
 
@@ -943,8 +1045,14 @@ Medical Weekly} 2023; \textbf{153}: 40028.}
 at municipal level since 1960). 2026.
 \url{https://www.pxweb.bfs.admin.ch/pxweb/fr/px-x-1703030000_101/-/px-x-1703030000_101.px/}.}
 
-\bibitem[\citeproctext]{ref-riutort-mayol_practical_2022}
+\bibitem[\citeproctext]{ref-fso_urban_rural_2026}
 \CSLLeftMargin{5 }%
+\CSLRightInline{Federal Statistical Office (FSO). Geographic levels -
+results: Municipal typology 2020 (as of 01.01.2026). 2026.
+\url{https://www.agvchapp.bfs.admin.ch/fr/typologies/results?SnapshotDate=01.01.2026&SelectedTypologies\%5B0\%5D=HR_GDETYP2020}.}
+
+\bibitem[\citeproctext]{ref-riutort-mayol_practical_2022}
+\CSLLeftMargin{6 }%
 \CSLRightInline{Riutort-Mayol G, Bürkner P-C, Andersen MR, Solin A,
 Vehtari A. \href{https://doi.org/10.1007/s11222-022-10167-2}{Practical
 {Hilbert} space approximate {Bayesian} {Gaussian} processes for
@@ -952,14 +1060,14 @@ probabilistic programming}. \emph{Statistics and Computing} 2022;
 \textbf{33}: 17.}
 
 \bibitem[\citeproctext]{ref-carstensen_age-period-cohort_2007}
-\CSLLeftMargin{6 }%
+\CSLLeftMargin{7 }%
 \CSLRightInline{Carstensen B.
 \href{https://doi.org/10.1002/sim.2764}{Age-period-cohort models for the
 {Lexis} diagram}. \emph{Statistics in Medicine} 2007; \textbf{26}:
 3018--45.}
 
 \bibitem[\citeproctext]{ref-watanabe_asymptotic_2010}
-\CSLLeftMargin{7 }%
+\CSLLeftMargin{8 }%
 \CSLRightInline{Watanabe S.
 \href{http://jmlr.org/papers/v11/watanabe10a.html}{Asymptotic
 {Equivalence} of {Bayes} {Cross} {Validation} and {Widely} {Applicable}
@@ -968,7 +1076,7 @@ probabilistic programming}. \emph{Statistics and Computing} 2022;
 3571--94.}
 
 \bibitem[\citeproctext]{ref-millar_conditional_2018}
-\CSLLeftMargin{8 }%
+\CSLLeftMargin{9 }%
 \CSLRightInline{Millar RB.
 \href{https://doi.org/10.1007/s11222-017-9736-8}{Conditional vs marginal
 estimation of the predictive loss of hierarchical models using {WAIC}

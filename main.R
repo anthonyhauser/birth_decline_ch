@@ -370,6 +370,9 @@ lapply(fig_configs, function(cfg){
   render_figures("reports/supp_figures.qmd", cfg$save.date_rep, cfg$save.date2_rep, cfg$res_path_rep, cfg$ntile_year_suffix_rep, cfg$last_year_rep)
 })
 
+#supplementary material
+quarto::quarto_render("reports/supmat.qmd", output_format = "pdf")
+
 if(FALSE){
   save.date= "20260625"
   save.date2 = "20260625"

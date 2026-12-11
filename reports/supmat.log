@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.2.26)  10 DEC 2026 15:25
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.2.26)  11 DEC 2026 16:20
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -527,8 +527,11 @@ LaTeX Font Info:    Trying to load font information for T1+lmr on input line 20
 
 (C:\TEMP\MiKTeX2\tex/latex/lm\t1lmr.fd
 File: t1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+) (supmat.aux
+
+LaTeX Warning: Label `tbl-variables' multiply defined.
+
 )
-No file supmat.aux.
 \openout1 = `supmat.aux'.
 
 LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 205.
@@ -549,7 +552,7 @@ LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 205.
 LaTeX Font Info:    ... okay on input line 205.
 LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 205.
 LaTeX Font Info:    ... okay on input line 205.
-(C:\TEMP\MiKTeX2\tex/context/base/mkii\supp-pdf.mkii
+ (C:\TEMP\MiKTeX2\tex/context/base/mkii\supp-pdf.mkii
 [Loading MPS to PDF converter (version 2006.09.02).]
 \scratchcounter=\count333
 \scratchdimen=\dimen256
@@ -677,307 +680,327 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
 (C:\TEMP\MiKTeX2\tex/latex/microtype\mt-msb.cfg
 File: mt-msb.cfg 2005/06/01 v1.0 microtype config. file: AMS symbols (b) (RS)
+) (supmat.toc
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <10> on input line 2.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <7> on input line 2.
+LaTeX Font Info:    External font `lmex10' loaded for size
+(Font)              <5> on input line 2.
 )
-No file supmat.toc.
 \tf@toc=\write3
 \openout3 = `supmat.toc'.
 
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 228.
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7> on input line 228.
-LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 228.
-
-LaTeX Warning: Reference `fig-childless' on page 1 undefined on input line 255.
-
-
-<supmat_files/figure-pdf/fig-childless-1.pdf, id=3, 578.16pt x 289.08pt>
-File: supmat_files/figure-pdf/fig-childless-1.pdf Graphic file (type pdf)
-<use supmat_files/figure-pdf/fig-childless-1.pdf>
-Package pdftex.def Info: supmat_files/figure-pdf/fig-childless-1.pdf  used on i
-nput line 262.
-(pdftex.def)             Requested size: 578.15858pt x 289.07928pt.
-[1
+ [1
 
 {C:/Users/an4818/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}{C:/TEMP/MiKT
 eX2/fonts/enc/dvips/lm/lm-ec.enc}{C:/TEMP/MiKTeX2/fonts/enc/dvips/lm/lm-mathit.
 enc}{C:/TEMP/MiKTeX2/fonts/enc/dvips/lm/lm-rm.enc}{C:/TEMP/MiKTeX2/fonts/enc/dv
 ips/lm/lm-mathex.enc}{C:/TEMP/MiKTeX2/fonts/enc/dvips/lm/lm-mathsy.enc}]
-
-LaTeX Warning: Reference `tbl-variables' on page 2 undefined on input line 277.
-
-
+<supmat_files/figure-pdf/fig-childless-1.pdf, id=64, 578.16pt x 289.08pt>
+File: supmat_files/figure-pdf/fig-childless-1.pdf Graphic file (type pdf)
+<use supmat_files/figure-pdf/fig-childless-1.pdf>
+Package pdftex.def Info: supmat_files/figure-pdf/fig-childless-1.pdf  used on i
+nput line 262.
+(pdftex.def)             Requested size: 578.15858pt x 289.07928pt.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <9> on input line 310.
-
-LaTeX Warning: Citation `ref-fso_pop_density_2024' on page 2 undefined on input
- line 310.
-
-
-LaTeX Warning: Citation `ref-fso_pop_density_2024' on page 2 undefined on input
- line 312.
-
-
-LaTeX Warning: Citation `ref-fso_statent_2023' on page 2 undefined on input lin
-e 318.
-
-
-LaTeX Warning: Citation `ref-panczak_swiss_2023' on page 2 undefined on input l
-ine 322.
-
-
-LaTeX Warning: Citation `ref-fso_votations_2026' on page 2 undefined on input l
-ine 327.
-
-
-LaTeX Warning: Citation `ref-fso_votations_2026' on page 2 undefined on input l
-ine 332.
-
-
-LaTeX Warning: Citation `ref-fso_votations_2026' on page 2 undefined on input l
-ine 338.
-
-
-LaTeX Warning: Citation `ref-fso_votations_2026' on page 2 undefined on input l
-ine 342.
+(Font)              <9> on input line 311.
 
 ignored error: Infinite glue shrinkage found in box being split [2 <./supmat_fi
-les/figure-pdf/fig-childless-1.pdf>]
-
-LaTeX Warning: Citation `ref-riutort-mayol_practical_2022' on page 3 undefined 
-on input line 395.
-
-
-LaTeX Warning: Citation `ref-carstensen_age-period-cohort_2007' on page 3 undef
-ined on input line 405.
-
-
-LaTeX Warning: Citation `ref-watanabe_asymptotic_2010' on page 3 undefined on i
-nput line 414.
-
-
-LaTeX Warning: Citation `ref-millar_conditional_2018' on page 3 undefined on in
-put line 429.
-
-[3]
-<supmat_files/figure-pdf/fig-plot1b_1-1.pdf, id=52, 361.35pt x 216.81pt>
+les/figure-pdf/fig-childless-1.pdf>] [3]
+<supmat_files/figure-pdf/fig-plot1b_1-1.pdf, id=107, 361.35pt x 216.81pt>
 File: supmat_files/figure-pdf/fig-plot1b_1-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1b_1-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1b_1-1.pdf  used on in
-put line 461.
+put line 466.
 (pdftex.def)             Requested size: 361.34912pt x 216.80946pt.
-<supmat_files/figure-pdf/fig-plot4_1-1.pdf, id=53, 722.7pt x 722.7pt>
+ [4]
+<supmat_files/figure-pdf/fig-plot4_1-1.pdf, id=117, 722.7pt x 939.51pt>
 File: supmat_files/figure-pdf/fig-plot4_1-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot4_1-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot4_1-1.pdf  used on inp
-ut line 477.
-(pdftex.def)             Requested size: 722.69823pt x 722.69823pt.
- [4 <./supmat_files/figure-pdf/fig-plot1b_1-1.pdf>]
-<supmat_files/figure-pdf/fig-plot5_1-1.pdf, id=71, 578.16pt x 722.7pt>
+ut line 482.
+(pdftex.def)             Requested size: 722.69823pt x 939.5077pt.
+ [5 <./supmat_files/figure-pdf/fig-plot1b_1-1.pdf>] [6]
+Overfull \vbox (57.87169pt too high) has occurred while \output is active []
+
+
+[7 <./supmat_files/figure-pdf/fig-plot4_1-1.pdf>]
+<supmat_files/figure-pdf/fig-plot5_1-1.pdf, id=150, 578.16pt x 722.7pt>
 File: supmat_files/figure-pdf/fig-plot5_1-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot5_1-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot5_1-1.pdf  used on inp
-ut line 493.
+ut line 505.
 (pdftex.def)             Requested size: 578.15858pt x 722.69823pt.
- [5 <./supmat_files/figure-pdf/fig-plot4_1-1.pdf>]
-<../figure/mun_corr_density_adjusted_cri.png, id=86, 578.16pt x 422.7795pt>
+<../figure/mun_corr_density_adjusted_cri.png, id=151, 578.16pt x 422.7795pt>
 File: ../figure/mun_corr_density_adjusted_cri.png Graphic file (type png)
 <use ../figure/mun_corr_density_adjusted_cri.png>
 Package pdftex.def Info: ../figure/mun_corr_density_adjusted_cri.png  used on i
-nput line 512.
+nput line 524.
 (pdftex.def)             Requested size: 450.43367pt x 329.37961pt.
- [6 <./supmat_files/figure-pdf/fig-plot5_1-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1_2-1.pdf, id=102, 722.7pt x 433.62pt>
+ [8 <./supmat_files/figure-pdf/fig-plot5_1-1.pdf>]
+<supmat_files/figure-pdf/fig-plot1_2-1.pdf, id=166, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot1_2-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1_2-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1_2-1.pdf  used on inp
-ut line 538.
+ut line 550.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
-
-[7 <../figure/mun_corr_density_adjusted_cri.png>]
-<supmat_files/figure-pdf/fig-plot1b_2-1.pdf, id=113, 361.35pt x 216.81pt>
+ [9 <../figure/mun_corr_density_adjusted_cri.png>]
+<supmat_files/figure-pdf/fig-plot1b_2-1.pdf, id=173, 361.35pt x 216.81pt>
 File: supmat_files/figure-pdf/fig-plot1b_2-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1b_2-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1b_2-1.pdf  used on in
-put line 556.
+put line 568.
 (pdftex.def)             Requested size: 361.34912pt x 216.80946pt.
-<supmat_files/figure-pdf/fig-plot2_2-1.pdf, id=114, 578.16pt x 578.16pt>
+<supmat_files/figure-pdf/fig-plot2_2-1.pdf, id=174, 578.16pt x 578.16pt>
 File: supmat_files/figure-pdf/fig-plot2_2-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot2_2-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot2_2-1.pdf  used on inp
-ut line 571.
+ut line 583.
 (pdftex.def)             Requested size: 578.15858pt x 578.15858pt.
- [8 <./supmat_files/figure-pdf/fig-plot1_2-1.pdf> <./supmat_files/figure-pdf/fi
-g-plot1b_2-1.pdf>]
-<supmat_files/figure-pdf/fig-plot3_2-1.pdf, id=141, 722.7pt x 433.62pt>
+ [10 <./supmat_files/figure-pdf/fig-plot1_2-1.pdf> <./supmat_files/figure-pdf/f
+ig-plot1b_2-1.pdf>]
+<supmat_files/figure-pdf/fig-plot3_2-1.pdf, id=201, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot3_2-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot3_2-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot3_2-1.pdf  used on inp
-ut line 590.
+ut line 602.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
- [9 <./supmat_files/figure-pdf/fig-plot2_2-1.pdf>]
-<supmat_files/figure-pdf/fig-plot4_2-1.pdf, id=157, 722.7pt x 722.7pt>
+ [11 <./supmat_files/figure-pdf/fig-plot2_2-1.pdf>]
+<supmat_files/figure-pdf/fig-plot4_2-1.pdf, id=217, 722.7pt x 939.51pt>
 File: supmat_files/figure-pdf/fig-plot4_2-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot4_2-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot4_2-1.pdf  used on inp
-ut line 606.
-(pdftex.def)             Requested size: 722.69823pt x 722.69823pt.
- [10 <./supmat_files/figure-pdf/fig-plot3_2-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1_3-1.pdf, id=173, 722.7pt x 433.62pt>
+ut line 618.
+(pdftex.def)             Requested size: 722.69823pt x 939.5077pt.
+ [12 <./supmat_files/figure-pdf/fig-plot3_2-1.pdf>]
+Overfull \vbox (34.46902pt too high) has occurred while \output is active []
+
+
+[13 <./supmat_files/figure-pdf/fig-plot4_2-1.pdf>]
+<supmat_files/figure-pdf/fig-plot1_3-1.pdf, id=248, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot1_3-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1_3-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1_3-1.pdf  used on inp
-ut line 623.
+ut line 642.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
- [11 <./supmat_files/figure-pdf/fig-plot4_2-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1b_3-1.pdf, id=189, 361.35pt x 216.81pt>
+<supmat_files/figure-pdf/fig-plot1b_3-1.pdf, id=249, 361.35pt x 216.81pt>
 File: supmat_files/figure-pdf/fig-plot1b_3-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1b_3-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1b_3-1.pdf  used on in
-put line 641.
+put line 660.
 (pdftex.def)             Requested size: 361.34912pt x 216.80946pt.
-<supmat_files/figure-pdf/fig-plot2_3-1.pdf, id=190, 578.16pt x 578.16pt>
+<supmat_files/figure-pdf/fig-plot2_3-1.pdf, id=250, 578.16pt x 578.16pt>
 File: supmat_files/figure-pdf/fig-plot2_3-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot2_3-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot2_3-1.pdf  used on inp
-ut line 656.
+ut line 675.
 (pdftex.def)             Requested size: 578.15858pt x 578.15858pt.
- [12 <./supmat_files/figure-pdf/fig-plot1_3-1.pdf> <./supmat_files/figure-pdf/f
+ [14 <./supmat_files/figure-pdf/fig-plot1_3-1.pdf> <./supmat_files/figure-pdf/f
 ig-plot1b_3-1.pdf>]
-<supmat_files/figure-pdf/fig-plot3_3-1.pdf, id=217, 722.7pt x 433.62pt>
+<supmat_files/figure-pdf/fig-plot3_3-1.pdf, id=278, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot3_3-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot3_3-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot3_3-1.pdf  used on inp
-ut line 675.
+ut line 694.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
- [13 <./supmat_files/figure-pdf/fig-plot2_3-1.pdf>]
-<supmat_files/figure-pdf/fig-plot4_3-1.pdf, id=234, 722.7pt x 722.7pt>
+ [15 <./supmat_files/figure-pdf/fig-plot2_3-1.pdf>]
+<supmat_files/figure-pdf/fig-plot4_3-1.pdf, id=294, 722.7pt x 939.51pt>
 File: supmat_files/figure-pdf/fig-plot4_3-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot4_3-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot4_3-1.pdf  used on inp
-ut line 691.
-(pdftex.def)             Requested size: 722.69823pt x 722.69823pt.
- [14 <./supmat_files/figure-pdf/fig-plot3_3-1.pdf>]
-<supmat_files/figure-pdf/fig-plot5_3-1.pdf, id=250, 578.16pt x 722.7pt>
+ut line 710.
+(pdftex.def)             Requested size: 722.69823pt x 939.5077pt.
+ [16 <./supmat_files/figure-pdf/fig-plot3_3-1.pdf>]
+Overfull \vbox (34.46902pt too high) has occurred while \output is active []
+
+
+[17 <./supmat_files/figure-pdf/fig-plot4_3-1.pdf>]
+<supmat_files/figure-pdf/fig-plot5_3-1.pdf, id=324, 578.16pt x 722.7pt>
 File: supmat_files/figure-pdf/fig-plot5_3-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot5_3-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot5_3-1.pdf  used on inp
-ut line 707.
+ut line 733.
 (pdftex.def)             Requested size: 578.15858pt x 722.69823pt.
- [15 <./supmat_files/figure-pdf/fig-plot4_3-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1_4-1.pdf, id=265, 722.7pt x 433.62pt>
+<supmat_files/figure-pdf/fig-plot1_4-1.pdf, id=325, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot1_4-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1_4-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1_4-1.pdf  used on inp
-ut line 726.
+ut line 752.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
-
-[16 <./supmat_files/figure-pdf/fig-plot5_3-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1b_4-1.pdf, id=280, 361.35pt x 216.81pt>
+ [18 <./supmat_files/figure-pdf/fig-plot5_3-1.pdf>]
+<supmat_files/figure-pdf/fig-plot1b_4-1.pdf, id=341, 361.35pt x 216.81pt>
 File: supmat_files/figure-pdf/fig-plot1b_4-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1b_4-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1b_4-1.pdf  used on in
-put line 744.
+put line 770.
 (pdftex.def)             Requested size: 361.34912pt x 216.80946pt.
-<supmat_files/figure-pdf/fig-plot2_4-1.pdf, id=281, 578.16pt x 578.16pt>
+<supmat_files/figure-pdf/fig-plot2_4-1.pdf, id=342, 578.16pt x 578.16pt>
 File: supmat_files/figure-pdf/fig-plot2_4-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot2_4-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot2_4-1.pdf  used on inp
-ut line 759.
+ut line 785.
 (pdftex.def)             Requested size: 578.15858pt x 578.15858pt.
- [17 <./supmat_files/figure-pdf/fig-plot1_4-1.pdf> <./supmat_files/figure-pdf/f
+ [19 <./supmat_files/figure-pdf/fig-plot1_4-1.pdf> <./supmat_files/figure-pdf/f
 ig-plot1b_4-1.pdf>]
-<supmat_files/figure-pdf/fig-plot3_4-1.pdf, id=310, 722.7pt x 433.62pt>
+<supmat_files/figure-pdf/fig-plot3_4-1.pdf, id=371, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot3_4-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot3_4-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot3_4-1.pdf  used on inp
-ut line 778.
+ut line 804.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
- [18 <./supmat_files/figure-pdf/fig-plot2_4-1.pdf>]
-<supmat_files/figure-pdf/fig-plot4_4-1.pdf, id=326, 722.7pt x 722.7pt>
+ [20 <./supmat_files/figure-pdf/fig-plot2_4-1.pdf>]
+<supmat_files/figure-pdf/fig-plot4_4-1.pdf, id=387, 722.7pt x 939.51pt>
 File: supmat_files/figure-pdf/fig-plot4_4-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot4_4-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot4_4-1.pdf  used on inp
-ut line 794.
-(pdftex.def)             Requested size: 722.69823pt x 722.69823pt.
- [19 <./supmat_files/figure-pdf/fig-plot3_4-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1_5-1.pdf, id=343, 722.7pt x 433.62pt>
+ut line 820.
+(pdftex.def)             Requested size: 722.69823pt x 939.5077pt.
+ [21 <./supmat_files/figure-pdf/fig-plot3_4-1.pdf>]
+Overfull \vbox (34.46902pt too high) has occurred while \output is active []
+
+
+[22 <./supmat_files/figure-pdf/fig-plot4_4-1.pdf>]
+<supmat_files/figure-pdf/fig-plot1_5-1.pdf, id=417, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot1_5-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1_5-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1_5-1.pdf  used on inp
-ut line 812.
+ut line 845.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
- [20 <./supmat_files/figure-pdf/fig-plot4_4-1.pdf>]
-<supmat_files/figure-pdf/fig-plot1b_5-1.pdf, id=359, 361.35pt x 216.81pt>
+<supmat_files/figure-pdf/fig-plot1b_5-1.pdf, id=418, 361.35pt x 216.81pt>
 File: supmat_files/figure-pdf/fig-plot1b_5-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot1b_5-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot1b_5-1.pdf  used on in
-put line 830.
+put line 863.
 (pdftex.def)             Requested size: 361.34912pt x 216.80946pt.
-<supmat_files/figure-pdf/fig-plot2_5-1.pdf, id=360, 578.16pt x 578.16pt>
+<supmat_files/figure-pdf/fig-plot2_5-1.pdf, id=419, 578.16pt x 578.16pt>
 File: supmat_files/figure-pdf/fig-plot2_5-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot2_5-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot2_5-1.pdf  used on inp
-ut line 845.
+ut line 878.
 (pdftex.def)             Requested size: 578.15858pt x 578.15858pt.
- [21 <./supmat_files/figure-pdf/fig-plot1_5-1.pdf> <./supmat_files/figure-pdf/f
+ [23 <./supmat_files/figure-pdf/fig-plot1_5-1.pdf> <./supmat_files/figure-pdf/f
 ig-plot1b_5-1.pdf>]
-<supmat_files/figure-pdf/fig-plot3_5-1.pdf, id=387, 722.7pt x 433.62pt>
+<supmat_files/figure-pdf/fig-plot3_5-1.pdf, id=447, 722.7pt x 433.62pt>
 File: supmat_files/figure-pdf/fig-plot3_5-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot3_5-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot3_5-1.pdf  used on inp
-ut line 864.
+ut line 897.
 (pdftex.def)             Requested size: 722.69823pt x 433.61894pt.
- [22 <./supmat_files/figure-pdf/fig-plot2_5-1.pdf>]
-<supmat_files/figure-pdf/fig-plot4_5-1.pdf, id=403, 722.7pt x 722.7pt>
+ [24 <./supmat_files/figure-pdf/fig-plot2_5-1.pdf>]
+<supmat_files/figure-pdf/fig-plot4_5-1.pdf, id=463, 722.7pt x 939.51pt>
 File: supmat_files/figure-pdf/fig-plot4_5-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-plot4_5-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-plot4_5-1.pdf  used on inp
-ut line 880.
-(pdftex.def)             Requested size: 722.69823pt x 722.69823pt.
- [23 <./supmat_files/figure-pdf/fig-plot3_5-1.pdf>]
-<supmat_files/figure-pdf/fig-shp-approaches-1.pdf, id=419, 650.43pt x 722.7pt>
+ut line 913.
+(pdftex.def)             Requested size: 722.69823pt x 939.5077pt.
+ [25 <./supmat_files/figure-pdf/fig-plot3_5-1.pdf>]
+Overfull \vbox (34.46902pt too high) has occurred while \output is active []
+
+
+[26 <./supmat_files/figure-pdf/fig-plot4_5-1.pdf>]
+Overfull \hbox (1.70337pt too wide) in paragraph at lines 957--958
+ \T1/lmr/m/n/10 (-20) likelihood
+ []
+
+
+Overfull \hbox (8.4041pt too wide) in paragraph at lines 972--972
+ \T1/lmr/m/n/10 (-20) 53,636.5|
+ []
+
+
+Overfull \hbox (8.4041pt too wide) in paragraph at lines 973--973
+ \T1/lmr/m/n/10 (-20) 53,666.4|
+ []
+
+
+Overfull \hbox (8.4041pt too wide) in paragraph at lines 974--974
+ \T1/lmr/m/n/10 (-20) 53,674.6|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 977--977
+ \T1/lmr/m/n/10 (-20) 74,911.3|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 978--978
+ \T1/lmr/m/n/10 (-20) 74,976.8|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 979--979
+ \T1/lmr/m/n/10 (-20) 75,079.9|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 982--982
+ \T1/lmr/m/n/10 (-20) 78,800.5|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 983--983
+ \T1/lmr/m/n/10 (-20) 78,858.5|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 984--984
+ \T1/lmr/m/n/10 (-20) 78,925.0|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 987--987
+ \T1/lmr/m/n/10 (-20) 78,367.8|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 988--988
+ \T1/lmr/m/n/10 (-20) 78,429.8|
+ []
+
+
+Overfull \hbox (8.1541pt too wide) in paragraph at lines 989--989
+ \T1/lmr/m/n/10 (-20) 78,416.1|
+ []
+
+<supmat_files/figure-pdf/fig-shp-approaches-1.pdf, id=494, 650.43pt x 722.7pt>
 File: supmat_files/figure-pdf/fig-shp-approaches-1.pdf Graphic file (type pdf)
 <use supmat_files/figure-pdf/fig-shp-approaches-1.pdf>
 Package pdftex.def Info: supmat_files/figure-pdf/fig-shp-approaches-1.pdf  used
- on input line 896.
+ on input line 998.
 (pdftex.def)             Requested size: 650.4284pt x 722.69823pt.
- [24 <./supmat_files/figure-pdf/fig-plot4_5-1.pdf>]
-[25 <./supmat_files/figure-pdf/fig-shp-approaches-1.pdf>] [26] (supmat.aux)
+[27] [28 <./supmat_files/figure-pdf/fig-shp-approaches-1.pdf>] [29] (supmat.aux
+)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
  ***********
 
 
-LaTeX Warning: There were undefined references.
-
-
-LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+LaTeX Warning: There were multiply-defined labels.
 
  ) 
 Here is how much of TeX's memory you used:
- 16522 strings out of 467871
- 267963 string characters out of 5432322
- 748571 words of memory out of 5000000
- 44882 multiletter control sequences out of 15000+600000
- 707453 words of font info for 176 fonts, out of 8000000 for 9000
+ 16524 strings out of 467871
+ 268081 string characters out of 5432322
+ 776620 words of memory out of 5000000
+ 44883 multiletter control sequences out of 15000+600000
+ 701175 words of font info for 171 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 83i,10n,93p,1005b,666s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 83i,10n,93p,1005b,665s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmbx10.pfb><C:/TEMP/MiKTeX2/fonts/type
-1/public/lm/lmbx12.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmbx6.pfb><C:/TEM
-P/MiKTeX2/fonts/type1/public/lm/lmbx7.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/l
-m/lmbx9.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmex10.pfb><C:/TEMP/MiKTeX2/
-fonts/type1/public/lm/lmmi10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmmi7.p
-fb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmr10.pfb><C:/TEMP/MiKTeX2/fonts/type
-1/public/lm/lmr17.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmr7.pfb><C:/TEMP/
-MiKTeX2/fonts/type1/public/lm/lmr9.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/l
-mri10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmsy10.pfb><C:/TEMP/MiKTeX2/fo
-nts/type1/public/lm/lmsy5.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmsy7.pfb>
-Output written on supmat.pdf (26 pages, 2297660 bytes).
+1/public/lm/lmbx12.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmbx9.pfb><C:/TEM
+P/MiKTeX2/fonts/type1/public/lm/lmex10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/
+lm/lmmi10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmmi7.pfb><C:/TEMP/MiKTeX2
+/fonts/type1/public/lm/lmr10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmr17.p
+fb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmr6.pfb><C:/TEMP/MiKTeX2/fonts/type1
+/public/lm/lmr7.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmr9.pfb><C:/TEMP/Mi
+KTeX2/fonts/type1/public/lm/lmri10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/l
+msy10.pfb><C:/TEMP/MiKTeX2/fonts/type1/public/lm/lmsy5.pfb><C:/TEMP/MiKTeX2/fon
+ts/type1/public/lm/lmsy7.pfb>
+Output written on supmat.pdf (29 pages, 2303079 bytes).
 PDF statistics:
- 641 PDF objects out of 1000 (max. 8388607)
- 104 named destinations out of 1000 (max. 500000)
- 43320 words of extra memory for PDF output out of 51595 (max. 10000000)
+ 699 PDF objects out of 1000 (max. 8388607)
+ 109 named destinations out of 1000 (max. 500000)
+ 39224 words of extra memory for PDF output out of 42996 (max. 10000000)
 

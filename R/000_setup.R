@@ -12,7 +12,7 @@ if(sim_cluster){
   cmdstan_path()
 } else {
   pacman::p_load(ISOweek, lubridate, data.table, tidyfast, tidyr, dplyr, purrr, ggplot2, stringr, zoo, ppcor, progress,
-                 xml2, boot, janitor, posterior)
+                 xml2, boot, janitor, posterior, cowplot)
   if(use_cmdstanr){
     library(cmdstanr)
     cmdstan_path()
